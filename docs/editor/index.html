@@ -40,6 +40,8 @@
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .stack > * + * { margin-top: 10px; }
   .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  button.btn.small { padding: 4px 10px; font-size: 13px; min-width: 34px; }
+  #grid.moving { cursor: grab; }
   .err { color: var(--danger); font-size: 13px; min-height: 1em; margin: 6px 0 0; }
   .ok { color: var(--accent2); font-size: 13px; min-height: 1em; margin: 6px 0 0; }
 
@@ -98,6 +100,7 @@
           <button class="btn" data-tool="erase" aria-pressed="false">Eraser</button>
           <button class="btn" data-tool="fill" aria-pressed="false">Fill</button>
           <button class="btn" id="mirror" aria-pressed="false" title="Draw both halves at once">Mirror</button>
+          <button class="btn" data-tool="move" aria-pressed="false" title="Drag the whole drawing around the grid">Move</button>
           <span style="flex:1"></span>
           <select id="csize" style="width:auto" aria-label="Grid size">
             <option value="16">16 &times; 15</option>
@@ -111,6 +114,15 @@
             <option value="duskwing">Duskwing, a bat</option>
             <option value="blank">Blank</option>
           </select>
+        </div>
+        <div class="row" style="margin-bottom:12px" role="group" aria-label="Position">
+          <span class="hint" style="margin:0">Position</span>
+          <button class="btn small" data-nudge="-1,0" aria-label="Move left">&larr;</button>
+          <button class="btn small" data-nudge="0,-1" aria-label="Move up">&uarr;</button>
+          <button class="btn small" data-nudge="0,1" aria-label="Move down">&darr;</button>
+          <button class="btn small" data-nudge="1,0" aria-label="Move right">&rarr;</button>
+          <button class="btn small" id="center" title="Center left to right, and stand it on the bottom row">Center</button>
+          <span class="hint" id="posnote" style="margin:0" aria-live="polite"></span>
         </div>
         <div class="canvas-wrap">
           <div id="grid" aria-label="Pixel grid, 16 by 15"></div>
@@ -364,6 +376,7 @@ function buildPalette() {
 function setTool(t) {
   tool = t
   document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)))
+  gridEl.classList.toggle('moving', t === 'move')
 }
 document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)))
 document.getElementById('mirror').addEventListener('click', e => { mirror = !mirror; e.currentTarget.setAttribute('aria-pressed', String(mirror)) })
@@ -382,7 +395,39 @@ function flood(x, y, ch) {
     stack.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1])
   }
 }
-let drawing = false
+// ---------- position: nudge, center, drag ----------
+function bounds(g) {
+  let x0 = W, y0 = H, x1 = -1, y1 = -1
+  g.forEach((r, y) => r.forEach((ch, x) => { if (ch !== '.') { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) } }))
+  return x1 < 0 ? null : { x0, y0, x1, y1 }
+}
+// The drawing moved by dx, dy, kept whole: it stops at the grid's edges.
+function shifted(g, dx, dy) {
+  const b = bounds(g); if (!b) return g.map(r => [...r])
+  dx = Math.max(-b.x0, Math.min(W - 1 - b.x1, dx))
+  dy = Math.max(-b.y0, Math.min(H - 1 - b.y1, dy))
+  const out = Array.from({ length: H }, () => Array(W).fill('.'))
+  g.forEach((r, y) => r.forEach((ch, x) => { if (ch !== '.') out[y + dy][x + dx] = ch }))
+  return out
+}
+const posnote = document.getElementById('posnote')
+function note(t) { posnote.textContent = t; clearTimeout(note.t); note.t = setTimeout(() => posnote.textContent = '', 1800) }
+document.querySelectorAll('[data-nudge]').forEach(b => b.addEventListener('click', () => {
+  const [dx, dy] = b.dataset.nudge.split(',').map(Number)
+  const before = JSON.stringify(px)
+  px = shifted(px, dx, dy)
+  if (JSON.stringify(px) === before) note('It is already at that edge.')
+  refresh()
+}))
+document.getElementById('center').addEventListener('click', () => {
+  const b = bounds(px); if (!b) return
+  // Left to right: centered (an odd gap leaves the extra column on the right).
+  // Top to bottom: standing on the bottom row, where the companion's feet go.
+  px = shifted(px, Math.floor((W - 1 - b.x1 - b.x0) / 2), H - 1 - b.y1)
+  note('Centered.'); refresh()
+})
+
+let drawing = false, dragFrom = null
 function act(target) {
   if (!target || target.dataset.x === undefined) return
   const x = +target.dataset.x, y = +target.dataset.y
@@ -390,9 +435,21 @@ function act(target) {
   else put(x, y, tool === 'erase' ? '.' : ink)
   refresh()
 }
-gridEl.addEventListener('pointerdown', e => { drawing = true; gridEl.setPointerCapture(e.pointerId); act(e.target) })
-gridEl.addEventListener('pointermove', e => { if (drawing && tool !== 'fill') act(document.elementFromPoint(e.clientX, e.clientY)) })
-window.addEventListener('pointerup', () => { drawing = false })
+gridEl.addEventListener('pointerdown', e => {
+  drawing = true; gridEl.setPointerCapture(e.pointerId)
+  if (tool === 'move') { if (e.target.dataset.x !== undefined) dragFrom = { x: +e.target.dataset.x, y: +e.target.dataset.y, g: px.map(r => [...r]) }; return }
+  act(e.target)
+})
+gridEl.addEventListener('pointermove', e => {
+  if (!drawing) return
+  const t = document.elementFromPoint(e.clientX, e.clientY)
+  if (tool === 'move') {
+    if (dragFrom && t && t.dataset.x !== undefined) { px = shifted(dragFrom.g, +t.dataset.x - dragFrom.x, +t.dataset.y - dragFrom.y); refresh() }
+    return
+  }
+  if (tool !== 'fill') act(t)
+})
+window.addEventListener('pointerup', () => { drawing = false; dragFrom = null })
 
 // moods: the same rules as posedRows in hooks/sprite.ts
 const isEye = ch => ch === 'k' || ch === 'w'
