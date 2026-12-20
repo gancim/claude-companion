@@ -341,22 +341,41 @@ export const register: Register = on => {
 
   // The working indicator becomes the companion at work.
   on('ui.render', { component: 'Spinner' }, async ($, e) => {
-    const { Box, Text } = $.ui.resolve(e)
+    const els = $.ui.resolve(e)
+    const { Box, Text } = els
     const p = await read($, pet)
     const look = await currentLook($)
     const { mood } = await read($, live)
-    const face = FACE_GLYPH[mood === 'idle' ? 'working' : mood]
+    const { blink } = await read($, frame)
+    const shown = mood === 'idle' ? 'working' : mood
     const doing = e.props.message ?? e.props.word
+    const words = (
+      <Text dimColor>
+        {p.name} · {doing}
+        {e.props.suffix}
+      </Text>
+    )
 
+    // Surfaces that draw images get the real pixel sprite; the terminal keeps a text face.
+    if (e.surface !== 'terminal' && 'Svg' in els) {
+      return (
+        <Box flexDirection="row" gap={1} alignItems="center">
+          <els.Svg
+            source={pixelSvg(look, { mood: shown, blink: blink && shown === 'working' }, 2)}
+            alt={`${p.name}, ${shown}`}
+            width={22}
+            height={21}
+          />
+          {words}
+        </Box>
+      )
+    }
     return (
       <Box flexDirection="row" gap={1}>
         <Text color={look.main} bold>
-          {face}
+          {FACE_GLYPH[shown]}
         </Text>
-        <Text dimColor>
-          {p.name} · {doing}
-          {e.props.suffix}
-        </Text>
+        {words}
       </Box>
     )
   })

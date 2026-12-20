@@ -108,7 +108,16 @@ test('the working indicator shows the companion', async ($, on) => {
     props: { word: 'Working', message: null, suffix: '…', mode: 'tool-use' },
   } as never)
   expect((await spin.find({ type: 'Text', text: /Gizmo/ }))?.text).toContain('Gizmo · Working')
+  expect(await spin.find({ type: 'Svg' })).toBeDefined()
   await spin.unmount()
+  const term = await $.ui.mount({
+    plugin: 'companion',
+    component: 'Spinner',
+    surface: 'terminal',
+    props: { word: 'Working', message: null, suffix: '…', mode: 'tool-use' },
+  } as never)
+  expect(await term.find({ type: 'Text', text: /^\(.+\)/ })).toBeDefined()
+  await term.unmount()
 })
 
 test('a skin code imports and goes on', async ($, on) => {
