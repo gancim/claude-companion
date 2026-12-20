@@ -216,8 +216,8 @@ test('the companion hops in the working indicator while Claude thinks', async ($
     return { height: svg?.props.height, source: svg?.props.source ?? '' }
   }
   const thinking = await svgTop('thinking')
-  expect(thinking.height).toBe(34)
-  expect(thinking.source).toContain('viewBox="0 0 32 34"')
+  expect(thinking.height).toBe(18)
+  expect(thinking.source).toContain('viewBox="0 0 16 18"')
   // Over a few beats the creature is drawn at two heights: it hops.
   const firstY = (src: string) => /<rect[^>]* y="([0-9.]+)"/.exec(src)?.[1] ?? ''
   const seen = new Set<string>()
@@ -227,5 +227,5 @@ test('the companion hops in the working indicator while Claude thinks', async ($
   }
   expect(seen.size).toBe(2)
   const still = await svgTop('tool-use')
-  expect(still.height).toBe(34)
+  expect(still.height).toBe(18)
 })

@@ -16,7 +16,7 @@ import {
 import { SPECIES, isSpecies } from './creature'
 import { SKINS, buildSkin, findSkin } from './skins'
 import type { Skin } from './skins'
-import { FACE_GLYPH, GRID_W, HALF_ROWS, IMAGE_COLS, IMAGE_ROWS, PX, PY, SPRITE_COLS, SPRITE_ROWS, builtinBreed, halfBlocks, lookFor, pixelSvg, spriteImage, spriteRuns } from './sprite'
+import { coarse, FACE_GLYPH, GRID_W, HALF_ROWS, IMAGE_COLS, IMAGE_ROWS, PX, PY, SPRITE_COLS, SPRITE_ROWS, builtinBreed, halfBlocks, lookFor, pixelSvg, spriteImage, spriteRuns } from './sprite'
 
 const FRESH: Pet = { name: 'Pyrlet', species: 'pyrlet', stats: { reads: 0, edits: 0, commands: 0, other: 0 } }
 
@@ -27,8 +27,9 @@ const breeds = atom({ plugin: 'companion', key: 'breeds' } as const, {} as Recor
 const skins = atom({ plugin: 'companion', key: 'skins' } as const, [] as SkinDef[], { shape: 'skins-1' })
 const term = atom({ plugin: 'companion', key: 'term' } as const, 'blocks' as TermArt, { shape: 'term-1' })
 
-// How high the companion hops in the working indicator, in screen pixels.
-const HOP = 4
+// The desktop shrinks the working line's picture to about the text's height, so it
+// gets a crisp 16 x 15 sprite (one screen pixel each) and a hop of 3 of those pixels.
+const HOP = 3
 
 const KIND: Record<string, keyof Pet['stats']> = {
   Read: 'reads', Grep: 'reads', Glob: 'reads',
@@ -450,10 +451,10 @@ export const register: Register = on => {
       return (
         <Box flexDirection="row" gap={1} alignItems="center">
           <els.Svg
-            source={pixelSvg(look, { mood: shown, blink }, 2, HOP, hop)}
+            source={pixelSvg({ ...look, rows: pose => coarse(look.rows(pose)) }, { mood: shown, blink }, 1, HOP, hop)}
             alt={`${p.name}, ${shown}`}
-            width={32}
-            height={30 + HOP}
+            width={16}
+            height={15 + HOP}
           />
           {words}
         </Box>
