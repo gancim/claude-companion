@@ -330,7 +330,9 @@ export const register: Register = on => {
   const PASTED = /^\/(companion|skin)\s+import\s+(cc-[cs]1\.[A-Za-z0-9_-]+)\s*$/
   on('prompt.submit', async ($, e, next) => {
     if (e.command !== undefined || e.isMeta) return next(e)
-    const hit = PASTED.exec(e.text.trim())
+    // A pasted block may arrive wrapped in tags (<pasted_content …>…</pasted_content …>).
+    const bare = e.text.replace(/<\/?pasted[_-]?content[^>]*>/gi, '').trim()
+    const hit = PASTED.exec(bare)
     if (hit === null) return next(e)
     try {
       const got = decode(hit[2]!)

@@ -198,6 +198,8 @@ test('a pasted import line is caught and imported, not sent to Claude', async ($
   expect((got as { drop?: string }).drop).toContain('has a new look')
   const who = await $.command.run({ command: 'companion', args: '' } as never)
   expect(who.text).toContain('Reads')
+  const wrapped = await $.prompt.submit({ text: `<pasted_content id="ab12">\n/companion import ${encodeBreed(FROST)}\n</pasted_content id="ab12">` } as never)
+  expect((wrapped as { drop?: string }).drop).toContain('has a new look')
   const plain = await $.prompt.submit({ text: 'please import this later' } as never)
   expect((plain as { drop?: string }).drop).toBeUndefined()
 })
