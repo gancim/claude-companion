@@ -22,7 +22,7 @@ const FRESH: Pet = { name: 'Pyrlet', species: 'pyrlet', stats: { reads: 0, edits
 
 const pet = atom({ plugin: 'companion', key: 'pet' } as const, FRESH, { shape: 'pet-2' })
 const live = atom({ plugin: 'companion', key: 'live' } as const, { mood: 'idle', skin: 'none' } as Live, { shape: 'live-1' })
-const frame = atom({ plugin: 'companion', key: 'frame' } as const, { bob: false, blink: false } as Frame, { shape: 'frame-1' })
+const frame = atom({ plugin: 'companion', key: 'frame' } as const, { bob: false, blink: false, hop: false } as Frame, { shape: 'frame-2' })
 const breeds = atom({ plugin: 'companion', key: 'breeds' } as const, {} as Record<string, Breed>, { shape: 'breeds-1' })
 const skins = atom({ plugin: 'companion', key: 'skins' } as const, [] as SkinDef[], { shape: 'skins-1' })
 const term = atom({ plugin: 'companion', key: 'term' } as const, 'blocks' as TermArt, { shape: 'term-1' })
@@ -39,6 +39,8 @@ const KIND: Record<string, keyof Pet['stats']> = {
 let calm: Timer | undefined
 let ticker: Timer | undefined
 let tick = 0
+// When the working indicator last said Claude is thinking.
+let thinkingAt = 0
 
 // A slow heartbeat: bob while working, blink now and then while idle.
 const beat = async ($: EngineInterface) => {
@@ -47,9 +49,10 @@ const beat = async ($: EngineInterface) => {
   const want: Frame = {
     bob: mood === 'working' || mood === 'happy' ? tick % 2 === 0 : false,
     blink: mood === 'idle' && tick % 9 === 0,
+    hop: Date.now() - thinkingAt < 1500 && tick % 2 === 0,
   }
   const now = await read($, frame)
-  if (now.bob !== want.bob || now.blink !== want.blink) {
+  if (now.bob !== want.bob || now.blink !== want.blink || now.hop !== want.hop) {
     await update($, frame, () => want)
   }
 }
@@ -427,10 +430,13 @@ export const register: Register = on => {
     const p = await read($, pet)
     const look = await currentLook($)
     const { mood } = await read($, live)
-    const { blink, bob } = await read($, frame)
-    const shown = mood === 'idle' ? 'working' : mood
+    const { blink, hop: up } = await read($, frame)
+    // The same face as on the message box.
+    const shown = mood
     // While Claude thinks, the companion hops on every other beat.
-    const hop = e.props.mode === 'thinking' && bob ? HOP : 0
+    const thinking = e.props.mode === 'thinking'
+    if (thinking) thinkingAt = Date.now()
+    const hop = thinking && up ? HOP : 0
     const doing = e.props.message ?? e.props.word
     const words = (
       <Text dimColor>
@@ -444,7 +450,7 @@ export const register: Register = on => {
       return (
         <Box flexDirection="row" gap={1} alignItems="center">
           <els.Svg
-            source={pixelSvg(look, { mood: shown, blink: blink && shown === 'working' }, 2, HOP, hop)}
+            source={pixelSvg(look, { mood: shown, blink }, 2, HOP, hop)}
             alt={`${p.name}, ${shown}`}
             width={32}
             height={30 + HOP}

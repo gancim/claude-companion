@@ -24,9 +24,11 @@ const FROST = { id: 'frostling', name: 'Frostling', palette: { O: '#1d3557', B: 
 
 type Args = Parameters<TestBody>
 
+let clock: ReturnType<typeof mock.clock>
+
 const start = async ($: Args[0], on: Args[1]) => {
   mock.store(on)
-  mock.clock(on)
+  clock = mock.clock(on)
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('ui.status', () => ({ value: undefined }) as never)
   on('ui.toast', () => ({ value: undefined }) as never)
@@ -216,6 +218,14 @@ test('the companion hops in the working indicator while Claude thinks', async ($
   const thinking = await svgTop('thinking')
   expect(thinking.height).toBe(34)
   expect(thinking.source).toContain('viewBox="0 0 32 34"')
+  // Over a few beats the creature is drawn at two heights: it hops.
+  const firstY = (src: string) => /<rect[^>]* y="([0-9.]+)"/.exec(src)?.[1] ?? ''
+  const seen = new Set<string>()
+  for (let i = 0; i < 5; i++) {
+    seen.add(firstY((await svgTop('thinking')).source))
+    await clock.advance(450)
+  }
+  expect(seen.size).toBe(2)
   const still = await svgTop('tool-use')
   expect(still.height).toBe(34)
 })

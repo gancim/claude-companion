@@ -7,7 +7,7 @@ export type Pet = {
   stats: { reads: number; edits: number; commands: number; other: number }
 }
 export type Live = { mood: Mood; skin: string }
-export type Frame = { bob: boolean; blink: boolean }
+export type Frame = { bob: boolean; blink: boolean; hop: boolean }
 // How the terminal draws the companion beside the prompt.
 export type TermArt = 'blocks' | 'image'
 
