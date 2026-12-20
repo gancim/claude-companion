@@ -1,4 +1,6 @@
-import type { ThemeSetArgs } from 'claude-code'
+import type { ThemeColor, ThemeSetArgs } from 'claude-code'
+
+import type { SkinDef } from '../types'
 
 import { makeColors } from './make-colors.js'
 
@@ -145,3 +147,52 @@ export const SKINS: Skin[] = [
 ]
 
 export const findSkin = (id: string) => SKINS.find(s => s.id === id.toLowerCase().replace(/[^a-z0-9]/g, ''))
+
+// A skin from a share code or from Claude, built the same way as the ones above.
+export const buildSkin = (def: SkinDef): Skin | string => {
+  const hex = (v: string) => v as `#${string}` & ThemeColor
+  const g = def.gray
+  const anchors: Record<string, string> = {
+    'surface-0': g.s0,
+    'surface-1': g.s1,
+    'surface-2': g.s2,
+    'text-primary': g.tp,
+    'text-secondary': g.ts,
+    'text-muted': g.tm,
+  }
+  if (def.mode === 'dark') anchors['surface-3'] = g.s3
+  let made
+  try {
+    made = makeColors({
+      label: def.label,
+      only: def.mode,
+      roles: def.roles,
+      [def.mode]: { gray: { anchors } },
+    } as Parameters<typeof makeColors>[0])
+  } catch (error) {
+    return String(error).replace(/^Error:\s*/, '')
+  }
+  const blocked = made.problems.find(line => line.startsWith("Desktop won't paint"))
+  if (blocked !== undefined) return blocked
+  const plain: ThemeSetArgs = {
+    colors: made.theme,
+    overrideColorScheme: def.mode,
+    backdrop: { gradient: { stops: def.backdrop.map(hex), angle: 180 } },
+  }
+  return {
+    id: def.id,
+    label: def.label,
+    blurb: `custom ${def.mode} skin`,
+    problems: made.problems,
+    plain,
+    look: {
+      ...plain,
+      style: {
+        Text: { fontFamily: [def.font], fontSize: 15, lineHeight: 23 },
+        UserMessage: { backgroundColor: hex(def.userBg), borderColor: hex(def.userBorder), borderWidth: 1, radius: def.radius, padding: 14 },
+        AssistantMessage: { backgroundColor: hex(def.assistantBg), radius: def.radius, padding: 14 },
+        ToolUse: { backgroundColor: hex(def.assistantBg), radius: Math.min(def.radius, 12), paddingX: 8 },
+      },
+    },
+  }
+}

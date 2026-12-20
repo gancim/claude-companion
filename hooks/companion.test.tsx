@@ -1,4 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
+
+import { checkSkin, encodeBreed, encodeSkin } from './codes'
 
 const PANE = {
   plugin: 'companion',
@@ -7,48 +10,70 @@ const PANE = {
   props: { title: 'Companion', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
 } as const
 
-test('tool calls give XP and the pane shows the companion on every surface', async ($, on) => {
+const ROWS = [
+  '................',
+  '......tTTt......',
+  '.....tTTTTt.....',
+  '....OOOOOOOO....',
+  '...OBBBBBBBBO...',
+  '..OBBkwBBkwBBO..',
+  '..OBBkkBBkkBBO..',
+  '..OBcBBmmBBcBO..',
+  '..OBBbbbbbbBBO..',
+  '...OBbbbbbbBO...',
+  '...OBBBBBBBBO...',
+  '....OOOOOOOO....',
+  '....OBO..OBO....',
+  '....OOO..OOO....',
+  '................',
+]
+const FROST = { id: 'frostling', name: 'Frostling', element: 'frost', palette: { O: '#1d3557', B: '#a8dadc', b: '#f1faee', t: '#457b9d', T: '#1d3557', k: '#111111', w: '#ffffff', c: '#ffb4c2', m: '#7a2230' }, rows: ROWS }
+
+type Args = Parameters<TestBody>
+
+const start = async ($: Args[0], on: Args[1]) => {
   mock.store(on)
   mock.clock(on)
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.status', () => ({ value: undefined }) as never)
+  on('ui.toast', () => ({ value: undefined }) as never)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('theme.set', () => ({ value: { isDrawn: true } }) as never)
   on('tool.call', () => ({ result: {} }))
-
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+}
+
+test('tool calls are counted and the pane shows the companion on every surface', async ($, on) => {
+  await start($, on)
   for (let i = 0; i < 5; i++) await $.tool.call({ tool: 'Bash', command: 'ls' })
 
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect((await ui.find({ type: 'Text', text: /^Pyrlet$/ }))?.text).toBe('Pyrlet')
     expect((await ui.find({ type: 'Text', text: /Commands/ }))?.text).toContain('Commands 5')
-    expect((await ui.find({ type: 'Text', text: /XP/ }))?.text).toContain('5 /')
+    expect(await ui.find({ type: 'Text', text: /XP|Lv/ })).toBeUndefined()
     await ui.unmount()
   }
 })
 
 test('/companion renames and /skin lists the skins', async ($, on) => {
-  mock.store(on)
-  mock.clock(on)
-  on('command.register', (_, e) => ({ value: { command: e.name } }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
-
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await start($, on)
   const named = await $.command.run({ command: 'companion', args: 'name Sparky' } as never)
   expect(named.text).toContain('Sparky')
   const list = await $.command.run({ command: 'skin', args: '' } as never)
   expect(list.text).toContain('amp97')
 })
 
-test('Gizmo sits beside the message box and runs the working indicator', async ($, on) => {
-  mock.store(on)
-  mock.clock(on)
-  on('command.register', (_, e) => ({ value: { command: e.name } }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.command.run({ command: 'companion', args: 'name Gizmo' } as never)
+test('a creature code imports, becomes the companion and draws', async ($, on) => {
+  await start($, on)
+  const got = await $.command.run({ command: 'companion', args: `import ${encodeBreed(FROST)}` } as never)
+  expect(got.text).toContain('Frostling')
+  expect(got.text).toContain('/companion import cc-c1.')
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /frost type/ }))?.text).toContain('Frostling')
+  await ui.unmount()
 
   const beside = await $.ui.mount({
     plugin: 'companion',
@@ -56,10 +81,26 @@ test('Gizmo sits beside the message box and runs the working indicator', async (
     surface: 'desktop',
     props: { maxColumns: 10, floatRows: 20, floatColumns: 80, isWorking: false, view: {} },
   } as never)
-  // The sprite is drawn as dozens of small colored squares.
-  expect((await beside.findAll({ type: 'Box' })).length).toBeGreaterThan(40)
+  expect((await beside.findAll({ type: 'Box' })).length).toBeGreaterThan(30)
   await beside.unmount()
+})
 
+test('a broken code is refused with a reason', async ($, on) => {
+  await start($, on)
+  const got = await $.command.run({ command: 'companion', args: 'import cc-c1.nonsense' } as never)
+  expect(got.text).toContain("Couldn't import")
+})
+
+test('/companion create asks Claude and keeps its creature', async ($, on) => {
+  on('model.complete', () => ({ value: { isAnswered: true, text: 'Here you go:\n' + JSON.stringify({ n: 'Frostling', e: 'frost', p: FROST.palette, r: ROWS }), usage: {}, model: 'sonnet' } }) as never)
+  await start($, on)
+  const got = await $.command.run({ command: 'companion', args: 'create a frost dragon' } as never)
+  expect(got.text).toContain('Frostling')
+})
+
+test('the working indicator shows the companion', async ($, on) => {
+  await start($, on)
+  await $.command.run({ command: 'companion', args: 'name Gizmo' } as never)
   const spin = await $.ui.mount({
     plugin: 'companion',
     component: 'Spinner',
@@ -68,4 +109,17 @@ test('Gizmo sits beside the message box and runs the working indicator', async (
   } as never)
   expect((await spin.find({ type: 'Text', text: /Gizmo/ }))?.text).toContain('Gizmo · Working')
   await spin.unmount()
+})
+
+test('a skin code imports and goes on', async ($, on) => {
+  await start($, on)
+  const def = {
+    label: 'Sunset Arcade', mode: 'dark',
+    roles: { accent: '#ff6ec7', danger: '#ff4d4d', success: '#5ce1a5', warning: '#ffb347', pro: '#a78bfa' },
+    gray: { s0: '#1a1025', s1: '#22152f', s2: '#2a1a3a', s3: '#301e42', tp: '#fdeaff', ts: '#dcc4e6', tm: '#c4a8d4' },
+    backdrop: ['#2a1a3a', '#1a1025'], font: 'mono', radius: 6,
+  }
+  const got = await $.command.run({ command: 'skin', args: `import ${encodeSkin(checkSkin(def) as never)}` } as never)
+  expect(got.text).toContain('Skin on: Sunset Arcade')
+  expect(got.text).toContain('/skin import cc-s1.')
 })

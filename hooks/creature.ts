@@ -1,4 +1,4 @@
-import type { Mood, Pet, Species } from '../types'
+import type { Mood, Species } from '../types'
 
 export const SPECIES: Record<Species, { label: string; element: string; body: string; belly: string; trim: string}> = {
   pyrlet: { label: 'Pyrlet', element: 'ember', body: '#f07a3a', belly: '#ffd08a', trim: '#ffcf3f' },
@@ -6,12 +6,8 @@ export const SPECIES: Record<Species, { label: string; element: string; body: st
   mossling: { label: 'Mossling', element: 'leaf', body: '#5cb85c', belly: '#d9f5b0', trim: '#ff8fb8' },
 }
 
-export const isSpecies = (s: string): s is Species => s in SPECIES
+export const isSpecies = (s: string): s is Species => Object.prototype.hasOwnProperty.call(SPECIES, s)
 
-export const level = (xp: number) => Math.floor(Math.sqrt(xp / 4)) + 1
-export const xpFor = (lv: number) => (lv - 1) * (lv - 1) * 4
-// One form for life: the species never changes shape as it levels.
-export const formName = (pet: Pet) => SPECIES[pet.species].label
 
 const EYES: Record<Mood, string> = {
   idle: '<circle cx="-14" cy="-6" r="5" fill="#1b1b1b"/><circle cx="14" cy="-6" r="5" fill="#1b1b1b"/><circle cx="-12" cy="-8" r="1.8" fill="#fff"/><circle cx="16" cy="-8" r="1.8" fill="#fff"/>',
@@ -42,8 +38,8 @@ const ornament = (sp: Species, st: number, c: { trim: string; body: string }) =>
 }
 
 // Built per draw from a few short strings: cheap.
-export const creatureSvg = (pet: Pet, mood: Mood) => {
-  const c = SPECIES[pet.species]
+export const creatureSvg = (species: Species, mood: Mood) => {
+  const c = SPECIES[species]
   const st = 0
   const scale = 0.8
   const speed = mood === 'working' ? '0.6s' : mood === 'happy' ? '0.9s' : '3s'
@@ -60,7 +56,7 @@ export const creatureSvg = (pet: Pet, mood: Mood) => {
 </style>
 <ellipse cx="0" cy="72" rx="${44 * scale}" ry="8" fill="#000" opacity="0.18"/>
 <g class="bob"><g transform="scale(${scale})">
-${ornament(pet.species, st, c)}
+${ornament(species, st, c)}
 <ellipse cx="-24" cy="50" rx="12" ry="8" fill="${c.body}"/><ellipse cx="24" cy="50" rx="12" ry="8" fill="${c.body}"/>
 <ellipse cx="0" cy="4" rx="48" ry="50" fill="${c.body}"/>
 <ellipse cx="0" cy="20" rx="30" ry="28" fill="${c.belly}"/>
