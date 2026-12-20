@@ -336,7 +336,7 @@
     <div>
       <div class="codebox" id="codebox"></div>
       <div class="ctas" style="margin-top:12px">
-        <button class="btn small" id="copycode">Copy this Capling</button>
+        <button class="btn small" id="copycode">Copy this Slicey</button>
         <a class="btn small" id="opencode" href="editor/">Open it in the editor</a>
       </div>
     </div>
@@ -413,7 +413,7 @@ setInterval(() => {
 }, 450)
 
 // ---------- logo, parade ----------
-draw(document.getElementById('logo'), 'capling')
+draw(document.getElementById('logo'), 'slicey')
 const parade = document.getElementById('parade')
 const paradeCanvases = {}
 for (const id of ORDER) {
@@ -452,7 +452,7 @@ document.querySelectorAll('[data-skin]').forEach(b => b.addEventListener('click'
 // ---------- hero app: companion working through a turn ----------
 const onbox = document.getElementById('onbox'), spinCv = document.querySelector('#spin canvas'), spinText = document.getElementById('spin-text')
 bob(onbox)
-const HERO = 'capling'
+const HERO = 'slicey'
 const SCRIPT = [['working', 'pip · Reading src/settings.tsx…'], ['working', 'pip · Editing settings.tsx…'], ['happy', 'pip · Done'], ['idle', ''], ['working', 'pip · Running tests…'], ['hurt', 'pip · A test failed'], ['working', 'pip · Fixing it…'], ['happy', 'pip · All green']]
 let beat = 0
 const order = ['stock', 'deepsea', 'bubblegum', 'amp97']
@@ -514,7 +514,7 @@ draw(document.getElementById('fromimg'), 'wispet')
 
 // ---------- share ----------
 const toB64 = t => { const b = new TextEncoder().encode(t); let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
-const shareCode = 'cc-c1.' + toB64(JSON.stringify(CREATURES.capling))
+const shareCode = 'cc-c1.' + toB64(JSON.stringify(CREATURES.slicey))
 document.getElementById('codebox').innerHTML = '<b>/companion import</b> ' + shareCode
 document.getElementById('opencode').href = 'editor/#' + shareCode
 function copy(text, btn) { navigator.clipboard.writeText(text).then(() => { const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => btn.textContent = o, 1400) }) }
