@@ -387,10 +387,10 @@ export const register: Register = on => {
           {spriteRuns(look, { mood: shown, blink }).map(run => (
             <Box
               position="absolute"
-              left={run.x * PX}
-              top={run.y * PY + PY - lift}
-              width={run.width * PX}
-              height={PY}
+              left={(run.x * PX) / run.detail}
+              top={(run.y * PY) / run.detail + PY - lift}
+              width={(run.width * PX) / run.detail}
+              height={PY / run.detail}
               backgroundColor={run.color}
             />
           ))}

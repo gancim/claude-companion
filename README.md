@@ -4,7 +4,9 @@ Give Claude Code your own look and a pixel pet that keeps you company while you 
 
 - **Skins** change the colors, fonts and message bubbles of Claude Code.
 - **Your companion** is a small pixel creature. It sits on the message box, shows up while Claude works, and changes face as things succeed or fail.
-- **Make your own** in the [editor](https://gancim.github.io/claude-companion/), or ask Claude to design one. Share it as a single line.
+- **Make your own** in the [editor](https://gancim.github.io/claude-companion/editor/), or ask Claude to design one. Share it as a single line.
+
+**Website: https://gancim.github.io/claude-companion/**
 
 A community mod, not made by Anthropic.
 
@@ -84,9 +86,9 @@ It keeps its name, look and counts between chats.
 
 ### In the editor
 
-Open **https://gancim.github.io/claude-companion/**. It runs in your browser, with nothing to install.
+Open **https://gancim.github.io/claude-companion/editor/**. It runs in your browser, with nothing to install.
 
-- **Creature tab:** draw on a 16 × 15 pixel grid. Start from a robot, a ghost, a mushroom, a bat or a blank grid. Every mood previews as you draw.
+- **Creature tab:** draw on a 16 × 15 pixel grid, or switch to 32 × 30 for more detail. Both show at the same size in Claude Code. Start from a robot, a ghost, a mushroom, a bat or a blank grid. Every mood previews as you draw.
 - **Start from your own picture:** pick, drop or paste a drawing or photo of something you made. The editor shrinks it to 16 × 15 pixels and a few colors, right in your browser, and you touch it up with the pen.
 - **Skin tab:** pick colors, a font and bubble corners. A sample chat updates as you go, and a check warns you if text gets hard to read.
 

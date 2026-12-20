@@ -7,7 +7,7 @@ import { GRID_H, GRID_W, LETTERS } from './sprite'
 // The editor page (docs/index.html) writes and reads the same format.
 export const CREATURE_PREFIX = 'cc-c1.'
 export const SKIN_PREFIX = 'cc-s1.'
-export const EDITOR_URL = 'https://gancim.github.io/claude-companion/'
+export const EDITOR_URL = 'https://gancim.github.io/claude-companion/editor/'
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 
@@ -51,10 +51,15 @@ export const checkBreed = (raw: unknown): Breed | string => {
   const name = text(r.n ?? r.name, 24, '')
   if (name === '') return 'the creature needs a name'
   const rows = r.r ?? r.rows
-  if (!Array.isArray(rows) || rows.length !== GRID_H) return `the drawing needs ${GRID_H} rows`
+  // Two sizes: 16 x 15, or 32 x 30 for more detail at the same size on screen.
+  const fine = Array.isArray(rows) && rows.length === GRID_H * 2
+  if (!Array.isArray(rows) || (rows.length !== GRID_H && !fine)) {
+    return `the drawing needs ${GRID_H} rows (or ${GRID_H * 2} for the detailed size)`
+  }
+  const width = fine ? GRID_W * 2 : GRID_W
   const clean: string[] = []
   for (const row of rows) {
-    if (typeof row !== 'string' || row.length !== GRID_W) return `each row needs ${GRID_W} pixels`
+    if (typeof row !== 'string' || row.length !== width) return `each row needs ${width} pixels`
     if ([...row].some(ch => !LETTERS.includes(ch))) return `rows use only these letters: ${LETTERS}`
     clean.push(row)
   }

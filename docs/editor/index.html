@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor · claude-companion</title>
+<meta name="description" content="Draw a pixel companion or design a skin for Claude Code, then share it as one line.">
+<style>
+  :root {
+    --bg: #14161b; --panel: #1c1f26; --panel2: #232731; --line: #333847;
+    --text: #e9ecf2; --muted: #9aa3b5; --accent: #ffb547; --accent2: #6ee7b7; --danger: #ff6b6b;
+    --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  header { padding: 28px 24px 8px; max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .home { color: var(--muted); text-decoration: none; font-size: 14px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
+  .home:hover { color: var(--text); border-color: var(--muted); }
+  header h1 { font-size: 22px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+  header p { margin: 0; color: var(--muted); flex: 1 1 320px; }
+  .tabs { display: flex; gap: 6px; max-width: 1180px; margin: 12px auto 0; padding: 0 24px; }
+  .tab { background: none; border: 1px solid var(--line); color: var(--muted); padding: 8px 16px; border-radius: 999px; cursor: pointer; font: inherit; }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #1b1200; font-weight: 600; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px 24px 48px; }
+  .view { display: none; }
+  .view.on { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 900px) { .view.on { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .card + .card { margin-top: 18px; }
+  h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; color: var(--text); }
+  label { color: var(--muted); font-size: 13px; }
+  input[type=text], textarea, select { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; }
+  textarea { font-family: var(--mono); font-size: 12px; resize: vertical; }
+  button.btn { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; font: inherit; font-size: 14px; }
+  button.btn:hover { border-color: var(--muted); }
+  button.btn.primary { background: var(--accent); color: #1b1200; border-color: var(--accent); font-weight: 600; }
+  button.btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stack > * + * { margin-top: 10px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .err { color: var(--danger); font-size: 13px; min-height: 1em; margin: 6px 0 0; }
+  .ok { color: var(--accent2); font-size: 13px; min-height: 1em; margin: 6px 0 0; }
+
+  /* pixel editor */
+  .canvas-wrap { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  #grid { display: grid; grid-template-columns: repeat(16, 22px); grid-template-rows: repeat(15, 22px); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; touch-action: none; user-select: none; cursor: crosshair; }
+  #grid div { background: repeating-conic-gradient(#20232b 0 25%, #262a33 0 50%) 0 0 / 8px 8px; }
+  .palette { display: grid; grid-template-columns: 1fr; gap: 6px; min-width: 190px; }
+  .swatch { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
+  .swatch[aria-pressed="true"] { border-color: var(--accent); background: var(--panel2); }
+  .swatch input[type=color] { width: 28px; height: 24px; border: none; padding: 0; background: none; cursor: pointer; }
+  .swatch .key { font-family: var(--mono); color: var(--muted); width: 14px; }
+  .swatch .name { font-size: 13px; }
+  .moods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; }
+  .moods canvas { width: 100%; max-width: 96px; image-rendering: pixelated; background: var(--panel2); border-radius: 8px; }
+  .moods span { display: block; font-size: 12px; color: var(--muted); }
+  .boxdemo { position: relative; margin-top: 18px; height: 108px; }
+  .boxdemo .prompt { position: absolute; left: 0; right: 0; bottom: 0; height: 54px; background: #fff; border-radius: 14px; border: 1px solid #d9d9d9; color: #888; padding: 14px 16px; font-size: 14px; }
+  .boxdemo canvas { position: absolute; right: 40px; bottom: 52px; width: 48px; height: 45px; image-rendering: pixelated; }
+  .code { font-family: var(--mono); font-size: 12px; word-break: break-all; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 120px; overflow: auto; }
+
+  /* skin preview */
+  .colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .colors label { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; }
+  .colors input[type=color] { width: 30px; height: 26px; border: none; padding: 0; background: none; cursor: pointer; }
+  #chat { border-radius: var(--radius); padding: 18px; min-height: 360px; display: flex; flex-direction: column; gap: 12px; }
+  #chat .msg { max-width: 86%; padding: 12px 14px; font-size: 14.5px; line-height: 1.55; }
+  #chat .user { align-self: flex-end; border-width: 1px; border-style: solid; }
+  #chat .tool { font-size: 13px; padding: 4px 10px; align-self: flex-start; }
+  #chat pre { margin: 8px 0 0; padding: 10px; border-radius: 8px; font: 12.5px/1.5 var(--mono); overflow: auto; }
+  #chat .prompt { margin-top: auto; border-radius: 14px; padding: 12px 14px; font-size: 14px; border: 1px solid; }
+  .contrast { font-size: 13px; margin-top: 8px; }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 40px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <a href="../" class="home" aria-label="Back to the claude-companion home page">&larr; claude-companion</a>
+  <h1>Companion editor</h1>
+  <p>Draw a pixel companion or design a skin for Claude Code, then share it as one line anyone can paste. <a href="../#install">Install the mod</a> to use it.</p>
+</header>
+
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" id="tab-creature" aria-selected="true" aria-controls="view-creature">Creature</button>
+  <button class="tab" role="tab" id="tab-skin" aria-selected="false" aria-controls="view-skin">Skin</button>
+</div>
+
+<main>
+  <!-- CREATURE -->
+  <section class="view on" id="view-creature" role="tabpanel" aria-labelledby="tab-creature">
+    <div>
+      <div class="card">
+        <h2>Draw</h2>
+        <div class="row" style="margin-bottom:12px">
+          <button class="btn" data-tool="pen" aria-pressed="true">Pen</button>
+          <button class="btn" data-tool="erase" aria-pressed="false">Eraser</button>
+          <button class="btn" data-tool="fill" aria-pressed="false">Fill</button>
+          <button class="btn" id="mirror" aria-pressed="false" title="Draw both halves at once">Mirror</button>
+          <span style="flex:1"></span>
+          <select id="csize" style="width:auto" aria-label="Grid size">
+            <option value="16">16 &times; 15</option>
+            <option value="32">32 &times; 30, detailed</option>
+          </select>
+          <select id="template" style="width:auto">
+            <option value="">Start from…</option>
+            <option value="gearbit">Gearbit, a little robot</option>
+            <option value="wispet">Wispet, a friendly ghost</option>
+            <option value="capling">Capling, a mushroom</option>
+            <option value="duskwing">Duskwing, a bat</option>
+            <option value="blank">Blank</option>
+          </select>
+        </div>
+        <div class="canvas-wrap">
+          <div id="grid" aria-label="Pixel grid, 16 by 15"></div>
+          <div class="palette" id="palette"></div>
+        </div>
+        <p class="hint">Eyes are what make the moods: draw each eye <span id="eyehint">2 pixels tall</span> in Eye (k), with a Glint (w) on top. Cheeks (c) disappear when it's hurt.</p>
+      </div>
+
+      <div class="card stack">
+        <h2>Start from your own picture</h2>
+        <p class="hint" style="margin:0">Pick a drawing or a photo of something you made. It's shrunk to 16 &times; 15 pixels and up to 11 colors, then you can touch it up with the pen. The picture never leaves your browser.</p>
+        <div class="row">
+          <button class="btn primary" id="imgpick">Choose a picture&hellip;</button>
+          <input type="file" id="imgfile" accept="image/*" hidden>
+          <label class="row" style="gap:6px;margin:0"><input type="checkbox" id="imgbg" checked> Remove background</label>
+          <label for="imgcolors" style="margin:0">Colors</label>
+          <select id="imgcolors" style="width:auto"><option>4</option><option>6</option><option selected>8</option><option>11</option></select>
+        </div>
+        <p class="hint" id="imgnote" style="margin:0">You can also drop a picture on the grid, or paste one.</p>
+      </div>
+
+      <div class="card">
+        <h2>Make it with Claude</h2>
+        <div class="stack">
+          <input type="text" id="idea" placeholder="a frost dragon with a crystal horn" aria-label="Describe your creature">
+          <div class="row">
+            <button class="btn primary" id="copy-create">Copy command for Claude Code</button>
+            <button class="btn" id="copy-prompt">Copy prompt for claude.ai</button>
+          </div>
+          <p class="hint">In Claude Code, paste the command and Claude draws it for you, no key needed. Or use the prompt in any Claude chat and paste its JSON reply below.</p>
+          <textarea id="json-in" rows="3" placeholder='Paste Claude&#39;s JSON reply here, then Load'></textarea>
+          <div class="row"><button class="btn" id="load-json">Load</button></div>
+          <p class="err" id="json-err"></p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Moods</h2>
+        <div class="moods" id="moods"></div>
+        <div class="boxdemo" aria-hidden="true">
+          <canvas id="onbox" width="16" height="15"></canvas>
+          <div class="prompt">Describe a task or ask a question</div>
+        </div>
+        <p class="hint">Actual size on the message box.</p>
+      </div>
+
+      <div class="card stack">
+        <h2>Name and share</h2>
+        <div class="grid2">
+          <div><label for="cname">Name</label><input type="text" id="cname" maxlength="16" value="Gearbit"></div>
+        </div>
+        <div class="code" id="ccode"></div>
+        <div class="row">
+          <button class="btn primary" id="copy-ccode">Copy import command</button>
+          <button class="btn" id="copy-clink">Copy editor link</button>
+        </div>
+        <p class="ok" id="c-ok"></p>
+        <label for="cimport">Open a code</label>
+        <div class="row"><input type="text" id="cimport" placeholder="cc-c1.…" style="flex:1"><button class="btn" id="cload">Open</button></div>
+        <p class="err" id="c-err"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SKIN -->
+  <section class="view" id="view-skin" role="tabpanel" aria-labelledby="tab-skin">
+    <div>
+      <div class="card stack">
+        <h2>Design</h2>
+        <div class="grid2">
+          <div><label for="slabel">Name</label><input type="text" id="slabel" maxlength="32"></div>
+          <div><label for="spreset">Start from</label>
+            <select id="spreset"><option value="amp">Amp '97</option><option value="deepsea">Deep Sea</option><option value="paper">Paper</option><option value="candy">Candy</option></select></div>
+          <div><label for="smode">Mode</label><select id="smode"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+          <div><label for="sfont">Font</label><select id="sfont"><option>sans</option><option>serif</option><option>mono</option><option>cursive</option></select></div>
+        </div>
+        <div><label for="sradius">Bubble corners: <span id="sradius-v"></span></label><input type="range" id="sradius" min="0" max="32" step="1" style="width:100%"></div>
+        <h2 style="margin-top:14px">Surfaces and text</h2>
+        <div class="colors" id="gray-colors"></div>
+        <h2 style="margin-top:14px">Accents</h2>
+        <div class="colors" id="role-colors"></div>
+        <h2 style="margin-top:14px">Bubbles and background</h2>
+        <div class="colors" id="bubble-colors"></div>
+      </div>
+      <div class="card stack">
+        <h2>Make it with Claude</h2>
+        <input type="text" id="sidea" placeholder="rainy Tokyo night, neon on wet asphalt" aria-label="Describe your skin">
+        <div class="row">
+          <button class="btn primary" id="scopy-create">Copy command for Claude Code</button>
+          <button class="btn" id="scopy-prompt">Copy prompt for claude.ai</button>
+        </div>
+        <textarea id="sjson-in" rows="3" placeholder="Paste Claude's JSON reply here, then Load"></textarea>
+        <div class="row"><button class="btn" id="sload-json">Load</button></div>
+        <p class="err" id="sjson-err"></p>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Preview</h2>
+        <div id="chat">
+          <div class="msg user" id="pv-user">Can you add a dark mode toggle to settings?</div>
+          <div class="msg asst" id="pv-asst">Sure. I'll add a toggle that saves to local storage:
+            <pre id="pv-code"><span class="kw">const</span> <span class="var">dark</span> = <span class="lit">true</span>
+<span class="fn">save</span>(<span class="str">"theme"</span>, <span class="var">dark</span>)</pre>
+          </div>
+          <div class="tool" id="pv-tool">Edit settings.tsx</div>
+          <div class="prompt" id="pv-prompt">Reply…</div>
+        </div>
+        <p class="contrast" id="contrast"></p>
+      </div>
+      <div class="card stack">
+        <h2>Share</h2>
+        <div class="code" id="scode"></div>
+        <div class="row">
+          <button class="btn primary" id="copy-scode">Copy import command</button>
+          <button class="btn" id="copy-slink">Copy editor link</button>
+        </div>
+        <p class="ok" id="s-ok"></p>
+        <label for="simport">Open a code</label>
+        <div class="row"><input type="text" id="simport" placeholder="cc-s1.…" style="flex:1"><button class="btn" id="sload">Open</button></div>
+        <p class="err" id="s-err"></p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>A community mod for Claude Code, not made by Anthropic. Share yours with #ClaudeCompanion or #ClaudeSkins.</footer>
+
+<script>
+// ---------- share codes: same format as hooks/codes.ts ----------
+const CREATURE_PREFIX = 'cc-c1.', SKIN_PREFIX = 'cc-s1.'
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+function toB64(text) {
+  const bytes = new TextEncoder().encode(text); let out = ''
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0)
+    out += B64[(n >> 18) & 63] + B64[(n >> 12) & 63]
+    if (i + 1 < bytes.length) out += B64[(n >> 6) & 63]
+    if (i + 2 < bytes.length) out += B64[n & 63]
+  }
+  return out
+}
+function fromB64(code) {
+  const clean = code.replace(/[^A-Za-z0-9\-_]/g, ''); const bytes = []
+  for (let i = 0; i < clean.length; i += 4) {
+    const v = [0, 1, 2, 3].map(k => B64.indexOf(clean[i + k] ?? 'A'))
+    const n = (v[0] << 18) | (v[1] << 12) | (v[2] << 6) | v[3]
+    bytes.push((n >> 16) & 255)
+    if (i + 2 < clean.length) bytes.push((n >> 8) & 255)
+    if (i + 3 < clean.length) bytes.push(n & 255)
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes))
+}
+const HEX = /^#[0-9a-fA-F]{6}$/
+let W = 16, H = 15
+const LETTERS = '.OBHSbtTkwcm'
+const ROLE = { O: 'Outline', B: 'Body', H: 'Highlight', S: 'Shade', b: 'Belly', t: 'Trim', T: 'Trim shade', k: 'Eye', w: 'Glint', c: 'Cheek', m: 'Mouth' }
+
+function checkBreed(r) {
+  if (!r || typeof r !== 'object') return 'that is not a creature'
+  const name = String(r.n ?? r.name ?? '').trim().slice(0, 24)
+  if (!name) return 'the creature needs a name'
+  const rows = r.r ?? r.rows
+  // Two sizes: 16 x 15, or 32 x 30 for more detail at the same size on screen.
+  if (!Array.isArray(rows) || (rows.length !== 15 && rows.length !== 30)) return 'the drawing needs 15 rows (or 30 for the detailed size)'
+  const width = rows.length === 30 ? 32 : 16
+  for (const row of rows) {
+    if (typeof row !== 'string' || row.length !== width) return `each row needs ${width} pixels`
+    if ([...row].some(ch => !LETTERS.includes(ch))) return 'rows use only the palette letters'
+  }
+  const pal = r.p ?? r.palette ?? {}
+  const p = {}
+  for (const ch of LETTERS.slice(1)) {
+    if (pal[ch] !== undefined && !HEX.test(pal[ch])) return `color ${ch} must look like #a1b2c3`
+    if (pal[ch]) p[ch] = pal[ch].toLowerCase()
+  }
+  if (!p.B) return 'the creature needs a body color (B)'
+  return { n: name, p, r: rows }
+}
+
+// ---------- creature state ----------
+const TEMPLATES = {"gearbit":{"n":"Gearbit","p":{"O":"#26303a","B":"#9aa7b4","H":"#d5dde5","S":"#6b7785","b":"#12343b","t":"#ff5a5a","T":"#6b7785","k":"#5cf2c8","w":"#ffffff","c":"#ff8fb8","m":"#5cf2c8"},"r":[".......tt.......","........T.......","..OOOOOOOOOOOO..","..OHBBBBBBBBSO..","..OBbbbbbbbbSO..","..OBbkwbbkwbSO..","..OBbkkbbkkbSO..","..OBbbbmmbbbSO..","..OBBBBBBBBBSO..","..OOOOOOOOOOOO..","....OBBBBBBO....","...TOBBttBBOT...","....OBBBBBBO....","....OTO..OTO....","....OOO..OOO...."]},"wispet":{"n":"Wispet","p":{"O":"#4b3f72","B":"#e9e4ff","H":"#ffffff","S":"#b9addf","k":"#2a2140","w":"#ffffff","c":"#ffb3d1","m":"#2a2140"},"r":["................",".....OOOOOO.....","....OHHBBBBO....","...OHBBBBBBBO...","...OBBBBBBBBO...","..OBBkwBBkwBBO..","..OBBkkBBkkBBO..","..OBcBBmmBBcBO..","..OBBBBBBBBBBO..","..OBBBBBBBBBSO..","..OBBBBBBBBSSO..","..OBBBBBBBBSSO..","..OBBBOBBOBBSO..","...OOO.OO.OOO...","................"]},"capling":{"n":"Capling","p":{"O":"#3a1f1a","B":"#f3e2c3","H":"#fff3e0","S":"#cdb894","b":"#fff8ea","t":"#e2463b","T":"#a8322a","k":"#2b1b17","w":"#ffffff","c":"#f6a0a0","m":"#8a2a2a"},"r":["....OOOOOOOO....","..OOttHtttHttOO.",".OttHHtttttHHttO",".OtttttHHttttttO",".OTTTTTTTTTTTTTO","..OOOOOOOOOOOOO.","....OBkwBkwBO...","....OBkkBkkBO...","....OcBBmBBcO...","....ObbbbbbbO...","....OBbbbbbBO...","....OBBBBBBBO...","....OSBBBBBSO...","....OSO...OSO...","....OOO...OOO..."]},"duskwing":{"n":"Duskwing","p":{"O":"#1b1530","B":"#5a4a9c","H":"#8a7bd0","S":"#3d3270","b":"#c9bff2","t":"#2e2550","T":"#7a6ab8","k":"#ffd23f","w":"#ffffff","c":"#ff8fb8","m":"#1b1530"},"r":["................","....O......O....","...OtO....OtO...","...OBBOOOOBBO...","OO.OBBBBBBBBO.OO","OtOOBkwBBkwBOOtO","OttOBkkBBkkBOttO","OTttOBBmmBBOttTO",".OTtOcbbbbcOtTO.","..OTOBbbbbBOTO..","...OOBBBBBBOO...",".....OBBBBO.....",".....OSOOSO.....",".....OO..OO.....","................"]}}
+let pal = { ...TEMPLATES.gearbit.p }
+let px = TEMPLATES.gearbit.r.map(r => r.split(''))
+let ink = 'B', tool = 'pen', mirror = false
+
+const gridEl = document.getElementById('grid')
+let cells = []
+function buildGrid() {
+  gridEl.innerHTML = ''; cells = []
+  const cell = W === 32 ? 11 : 22
+  gridEl.style.gridTemplateColumns = `repeat(${W}, ${cell}px)`
+  gridEl.style.gridTemplateRows = `repeat(${H}, ${cell}px)`
+  gridEl.setAttribute('aria-label', `Pixel grid, ${W} by ${H}`)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = document.createElement('div'); d.dataset.x = x; d.dataset.y = y; gridEl.appendChild(d); cells.push(d)
+  }
+  for (const cv of document.querySelectorAll('.moods canvas, #onbox')) { cv.width = W; cv.height = H }
+  document.getElementById('csize').value = String(W)
+  document.getElementById('eyehint').textContent = W === 32 ? '4 pixels tall' : '2 pixels tall'
+}
+
+// 16 x 15 doubled to 32 x 30, or 32 x 30 shrunk to 16 x 15 (each 2 x 2 square keeps
+// an eye if it has one, else its most common color), as the mod does for the terminal.
+const doubled = rows => rows.flatMap(r => { const wide = [...r].map(ch => ch + ch).join(''); return [wide, wide] })
+function halved(rows) {
+  const out = []
+  for (let y = 0; y < 15; y++) {
+    let line = ''
+    for (let x = 0; x < 16; x++) {
+      const seen = {}; let empty = 0
+      for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+        const ch = rows[y * 2 + dy][x * 2 + dx]
+        if (ch === '.') empty++; else seen[ch] = (seen[ch] || 0) + 1
+      }
+      line += seen.w ? 'w' : seen.k ? 'k' : empty > 2 ? '.' : Object.entries(seen).sort((a, b) => b[1] - a[1])[0][0]
+    }
+    out.push(line)
+  }
+  return out
+}
+const fit = rows => rows.length === H ? rows : (H === 30 ? doubled(rows) : halved(rows))
+
+function paintGrid() {
+  cells.forEach(d => {
+    const ch = px[d.dataset.y][d.dataset.x]
+    d.style.background = ch === '.' ? '' : pal[ch] || '#ff00ff'
+  })
+}
+
+const paletteEl = document.getElementById('palette')
+function buildPalette() {
+  paletteEl.innerHTML = ''
+  for (const ch of LETTERS.slice(1)) {
+    const row = document.createElement('div')
+    row.className = 'swatch'; row.setAttribute('role', 'button'); row.setAttribute('aria-pressed', String(ch === ink)); row.tabIndex = 0
+    const color = document.createElement('input'); color.type = 'color'; color.value = pal[ch] || '#888888'
+    color.setAttribute('aria-label', ROLE[ch] + ' color')
+    color.addEventListener('input', () => { pal[ch] = color.value; refresh() })
+    const key = document.createElement('span'); key.className = 'key'; key.textContent = ch
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = ROLE[ch]
+    row.append(color, key, name)
+    const pick = () => { ink = ch; if (tool === 'erase') setTool('pen'); buildPalette() }
+    row.addEventListener('click', e => { if (e.target !== color) pick() })
+    row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick() } })
+    paletteEl.appendChild(row)
+  }
+}
+
+function setTool(t) {
+  tool = t
+  document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)))
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)))
+document.getElementById('mirror').addEventListener('click', e => { mirror = !mirror; e.currentTarget.setAttribute('aria-pressed', String(mirror)) })
+
+function put(x, y, ch) {
+  px[y][x] = ch
+  if (mirror) px[y][W - 1 - x] = ch
+}
+function flood(x, y, ch) {
+  const from = px[y][x]; if (from === ch) return
+  const stack = [[x, y]]
+  while (stack.length) {
+    const [cx, cy] = stack.pop()
+    if (cx < 0 || cy < 0 || cx >= W || cy >= H || px[cy][cx] !== from) continue
+    px[cy][cx] = ch
+    stack.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1])
+  }
+}
+let drawing = false
+function act(target) {
+  if (!target || target.dataset.x === undefined) return
+  const x = +target.dataset.x, y = +target.dataset.y
+  if (tool === 'fill') flood(x, y, ink)
+  else put(x, y, tool === 'erase' ? '.' : ink)
+  refresh()
+}
+gridEl.addEventListener('pointerdown', e => { drawing = true; gridEl.setPointerCapture(e.pointerId); act(e.target) })
+gridEl.addEventListener('pointermove', e => { if (drawing && tool !== 'fill') act(document.elementFromPoint(e.clientX, e.clientY)) })
+window.addEventListener('pointerup', () => { drawing = false })
+
+// moods: the same rules as posedRows in hooks/sprite.ts
+const isEye = ch => ch === 'k' || ch === 'w'
+function posed(rows, mood, blink) {
+  const g = rows.map(r => [...r])
+  if (mood === 'working' || mood === 'hurt' || (mood === 'idle' && blink)) {
+    for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) {
+      if (isEye(g[y][x]) && isEye(g[y + 1][x])) { g[y][x] = 'B'; g[y + 1][x] = 'k' }
+    }
+  }
+  if (mood === 'hurt') g.forEach(r => r.forEach((ch, x) => { if (ch === 'c') r[x] = 'B' }))
+  if (mood === 'happy') { if (g[1][0] === '.') g[1][0] = 't'; if (g[1][W - 1] === '.') g[1][W - 1] = 't' }
+  return g
+}
+function draw(canvas, g) {
+  const c = canvas.getContext('2d'); c.clearRect(0, 0, W, H)
+  g.forEach((r, y) => r.forEach((ch, x) => { if (ch !== '.' && pal[ch]) { c.fillStyle = pal[ch]; c.fillRect(x, y, 1, 1) } }))
+}
+const moodsEl = document.getElementById('moods')
+const moodCanvases = {}
+for (const m of ['idle', 'working', 'happy', 'hurt']) {
+  const wrap = document.createElement('div')
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H
+  cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', m)
+  const lab = document.createElement('span'); lab.textContent = m
+  wrap.append(cv, lab); moodsEl.appendChild(wrap); moodCanvases[m] = cv
+}
+let blinkTick = 0
+setInterval(() => { blinkTick++; draw(moodCanvases.idle, posed(px, 'idle', blinkTick % 8 === 0)) }, 450)
+
+function breed() {
+  return { n: document.getElementById('cname').value.trim() || 'Creature', p: { ...pal }, r: px.map(r => r.join('')) }
+}
+function ccode() { return CREATURE_PREFIX + toB64(JSON.stringify(breed())) }
+function refresh() {
+  paintGrid()
+  for (const m of ['idle', 'working', 'happy', 'hurt']) draw(moodCanvases[m], posed(px, m, false))
+  draw(document.getElementById('onbox'), posed(px, 'idle', false))
+  document.getElementById('ccode').textContent = '/companion import ' + ccode()
+}
+function loadBreed(b) {
+  const size = b.r.length === 30 ? 32 : 16
+  if (size !== W) { W = size; H = size === 32 ? 30 : 15; buildGrid() }
+  pal = { ...b.p }; px = b.r.map(r => r.split(''))
+  document.getElementById('cname').value = b.n
+  buildPalette(); refresh()
+}
+document.getElementById('cname').addEventListener('input', refresh)
+document.getElementById('csize').addEventListener('change', e => {
+  const size = Number(e.target.value); if (size === W) return
+  const rows = px.map(r => r.join(''))
+  W = size; H = size === 32 ? 30 : 15; buildGrid()
+  px = fit(rows).map(r => r.split('')); refresh()
+})
+document.getElementById('template').addEventListener('change', e => {
+  const v = e.target.value; if (!v) return
+  if (v === 'blank') loadBreed({ n: 'Creature', p: { ...TEMPLATES.gearbit.p }, r: Array(H).fill('.'.repeat(W)) })
+  else loadBreed({ ...TEMPLATES[v], r: fit(TEMPLATES[v].r) })
+  e.target.value = ''
+})
+
+// ---------- picture import ----------
+// Shrinks any picture to the grid: crop to what isn't background, keep its shape,
+// group its colors into a few, and give each group a palette letter.
+let lastImage = null
+const imgNote = document.getElementById('imgnote')
+
+function readPicture(file) {
+  if (!file || !file.type.startsWith('image/')) { imgNote.textContent = 'That file is not a picture.'; return }
+  const url = URL.createObjectURL(file)
+  const img = new Image()
+  img.onload = () => { lastImage = img; importPicture(img); URL.revokeObjectURL(url) }
+  img.onerror = () => { imgNote.textContent = "Couldn't read that picture."; URL.revokeObjectURL(url) }
+  img.src = url
+}
+
+function importPicture(img) {
+  const maxSide = 256
+  const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight))
+  const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k))
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h
+  const ctx = cv.getContext('2d', { willReadFrequently: true })
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(img, 0, 0, w, h)
+  const data = ctx.getImageData(0, 0, w, h).data
+  const at = (x, y) => { const i = (y * w + x) * 4; return [data[i], data[i + 1], data[i + 2], data[i + 3]] }
+  const dist = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
+
+  // Background: transparent pixels, or (if asked) the color the corners share.
+  const removeBg = document.getElementById('imgbg').checked
+  const corners = [at(0, 0), at(w - 1, 0), at(0, h - 1), at(w - 1, h - 1)].filter(c => c[3] > 128)
+  const bg = corners.length ? corners.reduce((s, c) => [s[0] + c[0] / corners.length, s[1] + c[1] / corners.length, s[2] + c[2] / corners.length], [0, 0, 0]) : null
+  const isBg = c => c[3] < 128 || (removeBg && bg && dist(c, bg) < 40 * 40)
+
+  // Crop to the subject.
+  let x0 = w, y0 = h, x1 = -1, y1 = -1
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!isBg(at(x, y))) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
+  if (x1 < 0) { imgNote.textContent = 'Everything looked like background. Try unticking Remove background.'; return }
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1
+
+  // Fit it in the grid, keeping its shape, standing on the bottom row.
+  const scale = Math.min(W / cw, H / ch)
+  const gw = Math.max(1, Math.min(W, Math.round(cw * scale))), gh = Math.max(1, Math.min(H, Math.round(ch * scale)))
+  const ox = Math.floor((W - gw) / 2), oy = H - gh
+
+  // Each grid pixel takes the most common non-background color in its area.
+  const cells = []
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+    const sx0 = x0 + Math.floor(gx * cw / gw), sx1 = x0 + Math.max(Math.floor((gx + 1) * cw / gw), Math.floor(gx * cw / gw) + 1)
+    const sy0 = y0 + Math.floor(gy * ch / gh), sy1 = y0 + Math.max(Math.floor((gy + 1) * ch / gh), Math.floor(gy * ch / gh) + 1)
+    const seen = new Map(); let total = 0, bgCount = 0
+    for (let y = sy0; y < Math.min(sy1, h); y++) for (let x = sx0; x < Math.min(sx1, w); x++) {
+      const c = at(x, y); total++
+      if (isBg(c)) { bgCount++; continue }
+      const key = (c[0] >> 3) + ',' + (c[1] >> 3) + ',' + (c[2] >> 3)
+      const e = seen.get(key); if (e) e.n++; else seen.set(key, { n: 1, c })
+    }
+    if (bgCount * 2 > total || !seen.size) continue
+    let best = null; for (const e of seen.values()) if (!best || e.n > best.n) best = e
+    cells.push({ x: ox + gx, y: oy + gy, c: best.c })
+  }
+
+  // Group the colors (k-means), most common first.
+  const want = Math.min(Number(document.getElementById('imgcolors').value), 11, cells.length)
+  let centers = []
+  for (const cell of cells) { if (centers.length >= want) break; if (centers.every(c => dist(c, cell.c) > 30 * 30)) centers.push(cell.c.slice(0, 3)) }
+  const nearest = c => { let bi = 0, bd = Infinity; centers.forEach((m, i) => { const d = dist(c, m); if (d < bd) { bd = d; bi = i } }); return bi }
+  for (let round = 0; round < 10; round++) {
+    const sums = centers.map(() => [0, 0, 0, 0])
+    for (const cell of cells) { const s = sums[nearest(cell.c)]; s[0] += cell.c[0]; s[1] += cell.c[1]; s[2] += cell.c[2]; s[3]++ }
+    centers = centers.map((m, i) => sums[i][3] ? [sums[i][0] / sums[i][3], sums[i][1] / sums[i][3], sums[i][2] / sums[i][3]] : m)
+  }
+  // Drop groups nothing landed in, so each letter is a color the picture really has.
+  centers = centers.filter((m, i) => cells.some(cell => nearest(cell.c) === i))
+  const counts = centers.map(() => 0); const label = cells.map(cell => { const i = nearest(cell.c); counts[i]++; return i })
+
+  // Letters: the darkest group outlines, the most common is the body, the rest in turn.
+  const lum = m => 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]
+  const order = centers.map((_, i) => i)
+  const darkest = order.reduce((a, b) => lum(centers[b]) < lum(centers[a]) ? b : a, 0)
+  const byCount = order.filter(i => i !== darkest).sort((a, b) => counts[b] - counts[a])
+  const letters = {}; letters[darkest] = 'O'
+  const rest = ['B', 'H', 'S', 'b', 't', 'T', 'c', 'm', 'k', 'w']
+  byCount.forEach((i, n) => { letters[i] = rest[n] })
+  if (centers.length === 1) letters[darkest] = 'B'
+
+  const hex = m => '#' + m.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')
+  const newPal = { ...pal }
+  for (const [i, ch] of Object.entries(letters)) newPal[ch] = hex(centers[i])
+  const rows = Array.from({ length: H }, () => Array(W).fill('.'))
+  cells.forEach((cell, n) => { rows[cell.y][cell.x] = letters[label[n]] })
+  if (!newPal.B) newPal.B = newPal.O || '#888888'
+  loadBreed({ n: document.getElementById('cname').value.trim() || 'Creature', p: newPal, r: rows.map(r => r.join('')) })
+  imgNote.textContent = `Shrunk to ${gw} × ${gh} pixels with ${centers.length} colors. Touch it up with the pen, and give it eyes in Eye (k) and Glint (w) so its moods show.`
+}
+
+document.getElementById('imgpick').addEventListener('click', () => document.getElementById('imgfile').click())
+document.getElementById('imgfile').addEventListener('change', e => { readPicture(e.target.files[0]); e.target.value = '' })
+document.getElementById('imgbg').addEventListener('change', () => { if (lastImage) importPicture(lastImage) })
+document.getElementById('imgcolors').addEventListener('change', () => { if (lastImage) importPicture(lastImage) })
+gridEl.addEventListener('dragover', e => { e.preventDefault() })
+gridEl.addEventListener('drop', e => { e.preventDefault(); readPicture(e.dataTransfer.files[0]) })
+document.addEventListener('paste', e => {
+  if (!document.getElementById('view-creature').classList.contains('on')) return
+  const item = [...e.clipboardData.items].find(i => i.type.startsWith('image/'))
+  if (item) { e.preventDefault(); readPicture(item.getAsFile()) }
+})
+
+// ---------- copying ----------
+async function copy(text, okEl, msg) {
+  try { await navigator.clipboard.writeText(text); okEl.textContent = msg } catch { okEl.textContent = 'Select the text and copy it by hand.' }
+  setTimeout(() => { okEl.textContent = '' }, 2500)
+}
+const base = location.href.split('#')[0]
+document.getElementById('copy-ccode').addEventListener('click', () => copy('/companion import ' + ccode(), document.getElementById('c-ok'), 'Copied. Paste it into Claude Code.'))
+document.getElementById('copy-clink').addEventListener('click', () => copy(base + '#' + ccode(), document.getElementById('c-ok'), 'Link copied: it opens this creature here.'))
+
+function openCode(code, errEl) {
+  errEl.textContent = ''
+  const t = code.trim().replace(/^\/(companion|skin) import\s+/, '')
+  try {
+    if (t.startsWith(CREATURE_PREFIX)) {
+      const b = checkBreed(JSON.parse(fromB64(t.slice(CREATURE_PREFIX.length))))
+      if (typeof b === 'string') throw new Error(b)
+      selectTab('creature'); loadBreed(b); return true
+    }
+    if (t.startsWith(SKIN_PREFIX)) {
+      const s = checkSkin(JSON.parse(fromB64(t.slice(SKIN_PREFIX.length))))
+      if (typeof s === 'string') throw new Error(s)
+      selectTab('skin'); loadSkin(s); return true
+    }
+    throw new Error('a code starts with cc-c1. or cc-s1.')
+  } catch (e) { errEl.textContent = "Couldn't open it: " + (e.message || 'the code is cut short') ; return false }
+}
+document.getElementById('cload').addEventListener('click', () => openCode(document.getElementById('cimport').value, document.getElementById('c-err')))
+
+// ---------- Claude ----------
+const CREATURE_PROMPT = idea => `Design a small pixel-art companion creature for a coding app, from this idea: ${idea}
+
+Reply with JSON only, no prose, in this shape:
+{"n": "<name, one word, max 16 letters>", "p": {<letter>: "<#rrggbb>"}, "r": [<15 strings of exactly 16 characters>]}
+
+The drawing is 16 pixels wide and 15 tall. Each character is one pixel:
+. empty, O outline, B body, H highlight, S shade, b belly, t trim (horns, flames, fins, ears), T trim shade, k eyes and mouth (near black), w eye glint (white), c cheek, m mouth inside.
+Give a color in "p" for every letter you use except ".". Use B for most of the body.
+Draw a cute, chunky creature facing forward: a dark O outline all around, two eyes made of k with a w glint on top (each eye 2 pixels tall), a small mouth, feet at the bottom rows, and something on its head in t and T that fits the idea. Keep it centered.`
+const SKIN_PROMPT = idea => `Design a color theme for a coding chat app, from this idea: ${idea}
+
+Reply with JSON only, no prose, in this shape:
+{"label": "<2-3 word name>", "mode": "dark" or "light",
+ "roles": {"accent": "#rrggbb", "danger": "<a red>", "success": "<a green>", "warning": "<an amber>", "pro": "<a violet or other accent>"},
+ "gray": {"s0": "<page>", "s1": "<cards>", "s2": "<panels>", "s3": "<menus>", "tp": "<main text>", "ts": "<secondary text>", "tm": "<muted text>"},
+ "backdrop": ["#rrggbb", "#rrggbb"], "font": "sans" | "serif" | "mono" | "cursive", "radius": <0-32>,
+ "userBg": "#rrggbb", "userBorder": "#rrggbb", "assistantBg": "#rrggbb"}
+
+Rules: tint the grays with the theme's hue. s0 is the darkest surface and s1, s2, s3 each a little lighter, in both modes. Main text needs strong contrast on every surface (7:1 or better), muted text at least 4.5:1. Keep danger red, success green and warning amber.`
+function extractJson(t) { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b <= a) throw new Error('no JSON found'); return JSON.parse(t.slice(a, b + 1)) }
+function idea(id, errEl) { const v = document.getElementById(id).value.trim(); if (!v) { errEl.textContent = 'Describe it first.'; return null } errEl.textContent = ''; return v }
+document.getElementById('copy-create').addEventListener('click', () => { const v = idea('idea', document.getElementById('json-err')); if (v) copy('/companion create ' + v, document.getElementById('json-err'), 'Copied. Paste it into Claude Code.') })
+document.getElementById('copy-prompt').addEventListener('click', () => { const v = idea('idea', document.getElementById('json-err')); if (v) copy(CREATURE_PROMPT(v), document.getElementById('json-err'), 'Prompt copied. Paste Claude’s reply below.') })
+document.getElementById('load-json').addEventListener('click', () => {
+  const err = document.getElementById('json-err')
+  try { const b = checkBreed(extractJson(document.getElementById('json-in').value)); if (typeof b === 'string') throw new Error(b); loadBreed(b); err.textContent = '' }
+  catch (e) { err.textContent = "Couldn't load it: " + e.message }
+})
+
+// ---------- skins ----------
+const PRESETS = {
+  amp: { label: "My Amp", mode: 'dark', roles: { accent: '#3ddc5a', danger: '#e2553f', success: '#9be564', warning: '#e8c547', pro: '#c58cf2' }, gray: { s0: '#16181d', s1: '#1d2027', s2: '#242832', s3: '#2a2e39', tp: '#d8f5d8', ts: '#a9cfae', tm: '#8aa992' }, backdrop: ['#101216', '#1d2129'], font: 'mono', radius: 2, userBg: '#0c1a10', userBorder: '#3ddc5a', assistantBg: '#1d2027' },
+  deepsea: { label: 'My Sea', mode: 'dark', roles: { accent: '#2ec4d6', danger: '#ef6461', success: '#5fd39a', warning: '#f2b84b', pro: '#9d8cf0' }, gray: { s0: '#0b1622', s1: '#10202f', s2: '#15293b', s3: '#1a3045', tp: '#e2f4f8', ts: '#b3d3dc', tm: '#8fb2bd' }, backdrop: ['#123047', '#060d15'], font: 'serif', radius: 14, userBg: '#14304a', userBorder: '#2ec4d6', assistantBg: '#10202f' },
+  paper: { label: 'My Paper', mode: 'light', roles: { accent: '#2f5d8c', danger: '#b3392f', success: '#4e7d3a', warning: '#a86f14', pro: '#6d4f94' }, gray: { s0: '#efe6d3', s1: '#f4ecdc', s2: '#faf5e9', s3: '#faf5e9', tp: '#2a241d', ts: '#544a3d', tm: '#6a5f50' }, backdrop: ['#efe6d3', '#faf5e9'], font: 'serif', radius: 4, userBg: '#fdf3c7', userBorder: '#d8c27a', assistantBg: '#faf5e9' },
+  candy: { label: 'My Candy', mode: 'light', roles: { accent: '#d6337f', danger: '#c62f3a', success: '#2f8f5b', warning: '#b7791f', pro: '#7c4dcc' }, gray: { s0: '#fbe9f1', s1: '#fdf0f6', s2: '#fff7fb', s3: '#fff7fb', tp: '#3a1a2b', ts: '#5e3550', tm: '#7a4f69' }, backdrop: ['#fbe9f1', '#fff7fb'], font: 'sans', radius: 22, userBg: '#fdf0f6', userBorder: '#e889b5', assistantBg: '#fff7fb' },
+}
+let skin = JSON.parse(JSON.stringify(PRESETS.amp))
+const GRAYS = { s0: 'Page', s1: 'Cards', s2: 'Panels', s3: 'Menus', tp: 'Main text', ts: 'Second text', tm: 'Muted text' }
+const ROLES = { accent: 'Accent', danger: 'Danger (red)', success: 'Success (green)', warning: 'Warning (amber)', pro: 'Extra accent' }
+const BUBBLES = { userBg: 'Your bubble', userBorder: 'Your border', assistantBg: 'Claude bubble', bd0: 'Background top', bd1: 'Background bottom' }
+
+function checkSkin(r) {
+  if (!r || typeof r !== 'object') return 'that is not a skin'
+  const label = String(r.label ?? '').trim().slice(0, 32); if (!label) return 'the skin needs a label'
+  if (!r.roles || !r.gray) return 'the skin needs roles and gray colors'
+  for (const k of Object.keys(ROLES)) if (!HEX.test(r.roles[k] ?? '')) return `roles.${k} must look like #a1b2c3`
+  for (const k of Object.keys(GRAYS)) if (!HEX.test(r.gray[k] ?? '')) return `gray.${k} must look like #a1b2c3`
+  const bd = (Array.isArray(r.backdrop) ? r.backdrop : []).filter(c => HEX.test(c)).slice(0, 4)
+  const pick = (v, f) => HEX.test(v ?? '') ? v : f
+  return {
+    label, mode: r.mode === 'light' ? 'light' : 'dark', roles: { ...r.roles }, gray: { ...r.gray },
+    backdrop: bd.length >= 2 ? bd : [r.gray.s0, r.gray.s2], font: ['sans', 'serif', 'mono', 'cursive'].includes(r.font) ? r.font : 'sans',
+    radius: typeof r.radius === 'number' ? Math.max(0, Math.min(32, Math.round(r.radius))) : 12,
+    userBg: pick(r.userBg, r.gray.s2), userBorder: pick(r.userBorder, r.roles.accent), assistantBg: pick(r.assistantBg, r.gray.s1),
+  }
+}
+function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'skin' }
+function scode() { return SKIN_PREFIX + toB64(JSON.stringify({ id: slug(skin.label), ...skin })) }
+
+function colorInputs(el, keys, get, set) {
+  el.innerHTML = ''
+  for (const [k, name] of Object.entries(keys)) {
+    const lab = document.createElement('label')
+    const inp = document.createElement('input'); inp.type = 'color'; inp.value = get(k)
+    inp.addEventListener('input', () => { set(k, inp.value); renderSkin() })
+    lab.append(inp, document.createTextNode(name)); el.appendChild(lab)
+  }
+}
+function lum(hex) {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+}
+function ratio(a, b) { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
+const FONT = { sans: 'system-ui, sans-serif', serif: 'Georgia, "Times New Roman", serif', mono: 'ui-monospace, Menlo, monospace', cursive: '"Comic Sans MS", "Segoe Print", cursive' }
+
+function renderSkin() {
+  const g = skin.gray, r = skin.roles
+  const chat = document.getElementById('chat')
+  chat.style.background = `linear-gradient(180deg, ${skin.backdrop.join(', ')})`
+  chat.style.fontFamily = FONT[skin.font]
+  const u = document.getElementById('pv-user'), a = document.getElementById('pv-asst'), t = document.getElementById('pv-tool'), p = document.getElementById('pv-prompt'), code = document.getElementById('pv-code')
+  Object.assign(u.style, { background: skin.userBg, borderColor: skin.userBorder, color: g.tp, borderRadius: skin.radius + 'px' })
+  Object.assign(a.style, { background: skin.assistantBg, color: g.tp, borderRadius: skin.radius + 'px' })
+  Object.assign(t.style, { background: skin.assistantBg, color: g.ts, borderRadius: Math.min(skin.radius, 12) + 'px' })
+  Object.assign(p.style, { background: g.s1, color: g.tm, borderColor: g.s3 })
+  Object.assign(code.style, { background: g.s0, color: g.tp })
+  code.querySelectorAll('.kw').forEach(e => e.style.color = r.accent)
+  code.querySelectorAll('.str').forEach(e => e.style.color = r.success)
+  code.querySelectorAll('.lit').forEach(e => e.style.color = r.pro)
+  code.querySelectorAll('.fn').forEach(e => e.style.color = r.danger)
+  code.querySelectorAll('.var').forEach(e => e.style.color = r.warning)
+  document.getElementById('sradius-v').textContent = skin.radius + ' px'
+  const worst = Math.min(...['s0', 's1', 's2'].map(k => ratio(g.tp, g[k])), ratio(g.tp, skin.userBg), ratio(g.tp, skin.assistantBg))
+  const muted = ratio(g.tm, g.s0)
+  const c = document.getElementById('contrast')
+  const order = skin.mode === 'dark' ? lum(g.s0) <= lum(g.s1) && lum(g.s1) <= lum(g.s2) : lum(g.s0) <= lum(g.s1) && lum(g.s1) <= lum(g.s2)
+  const notes = []
+  if (worst < 4.5) notes.push(`Main text is hard to read (${worst.toFixed(1)}:1, aim for 7:1).`)
+  else if (worst < 7) notes.push(`Main text could be stronger (${worst.toFixed(1)}:1, aim for 7:1).`)
+  if (muted < 4.5) notes.push(`Muted text is faint (${muted.toFixed(1)}:1, aim for 4.5:1).`)
+  if (!order) notes.push('Page should be the darkest surface, then cards, then panels.')
+  c.textContent = notes.length ? notes.join(' ') : `Readable: main text ${worst.toFixed(1)}:1, muted ${muted.toFixed(1)}:1.`
+  c.style.color = notes.length ? 'var(--accent)' : 'var(--accent2)'
+  document.getElementById('scode').textContent = '/skin import ' + scode()
+}
+function loadSkin(s) {
+  skin = JSON.parse(JSON.stringify(s))
+  document.getElementById('slabel').value = skin.label
+  document.getElementById('smode').value = skin.mode
+  document.getElementById('sfont').value = skin.font
+  document.getElementById('sradius').value = skin.radius
+  colorInputs(document.getElementById('gray-colors'), GRAYS, k => skin.gray[k], (k, v) => { skin.gray[k] = v })
+  colorInputs(document.getElementById('role-colors'), ROLES, k => skin.roles[k], (k, v) => { skin.roles[k] = v })
+  colorInputs(document.getElementById('bubble-colors'), BUBBLES,
+    k => k === 'bd0' ? skin.backdrop[0] : k === 'bd1' ? skin.backdrop[skin.backdrop.length - 1] : skin[k],
+    (k, v) => { if (k === 'bd0') skin.backdrop[0] = v; else if (k === 'bd1') skin.backdrop[skin.backdrop.length - 1] = v; else skin[k] = v })
+  renderSkin()
+}
+document.getElementById('spreset').addEventListener('change', e => loadSkin(PRESETS[e.target.value]))
+document.getElementById('slabel').addEventListener('input', e => { skin.label = e.target.value || 'My skin'; renderSkin() })
+document.getElementById('smode').addEventListener('change', e => { skin.mode = e.target.value; renderSkin() })
+document.getElementById('sfont').addEventListener('change', e => { skin.font = e.target.value; renderSkin() })
+document.getElementById('sradius').addEventListener('input', e => { skin.radius = +e.target.value; renderSkin() })
+document.getElementById('copy-scode').addEventListener('click', () => copy('/skin import ' + scode(), document.getElementById('s-ok'), 'Copied. Paste it into Claude Code.'))
+document.getElementById('copy-slink').addEventListener('click', () => copy(base + '#' + scode(), document.getElementById('s-ok'), 'Link copied: it opens this skin here.'))
+document.getElementById('sload').addEventListener('click', () => openCode(document.getElementById('simport').value, document.getElementById('s-err')))
+document.getElementById('scopy-create').addEventListener('click', () => { const v = idea('sidea', document.getElementById('sjson-err')); if (v) copy('/skin create ' + v, document.getElementById('sjson-err'), 'Copied. Paste it into Claude Code.') })
+document.getElementById('scopy-prompt').addEventListener('click', () => { const v = idea('sidea', document.getElementById('sjson-err')); if (v) copy(SKIN_PROMPT(v), document.getElementById('sjson-err'), 'Prompt copied. Paste Claude’s reply below.') })
+document.getElementById('sload-json').addEventListener('click', () => {
+  const err = document.getElementById('sjson-err')
+  try { const s = checkSkin(extractJson(document.getElementById('sjson-in').value)); if (typeof s === 'string') throw new Error(s); loadSkin(s); err.textContent = '' }
+  catch (e) { err.textContent = "Couldn't load it: " + e.message }
+})
+
+// ---------- tabs and links ----------
+function selectTab(which) {
+  for (const w of ['creature', 'skin']) {
+    document.getElementById('tab-' + w).setAttribute('aria-selected', String(w === which))
+    document.getElementById('view-' + w).classList.toggle('on', w === which)
+  }
+}
+document.getElementById('tab-creature').addEventListener('click', () => selectTab('creature'))
+document.getElementById('tab-skin').addEventListener('click', () => selectTab('skin'))
+
+buildGrid(); buildPalette(); refresh(); loadSkin(PRESETS.amp)
+if (new URLSearchParams(location.search).get('tab') === 'skin') selectTab('skin')
+if (location.hash.length > 1) openCode(decodeURIComponent(location.hash.slice(1)), document.getElementById('c-err'))
+</script>
+</body>
+</html>

@@ -155,3 +155,36 @@ test('a skin code imports and goes on', async ($, on) => {
   expect(got.text).toContain('Skin on: Sunset Arcade')
   expect(got.text).toContain('/skin import cc-s1.')
 })
+
+test('a detailed 32 x 30 creature imports and draws at the same size', async ($, on) => {
+  await start($, on)
+  const big = ROWS.flatMap(r => {
+    const wide = [...r].map(ch => ch + ch).join('')
+    return [wide, wide]
+  })
+  const got = await $.command.run({ command: 'companion', args: `import ${encodeBreed({ ...FROST, name: 'Frostbig', rows: big })}` } as never)
+  expect(got.text).toContain('has a new look')
+
+  const beside = await $.ui.mount({
+    plugin: 'companion',
+    component: 'BesidePrompt',
+    surface: 'desktop',
+    props: { maxColumns: 10, floatRows: 20, floatColumns: 80, isWorking: false, view: {} },
+  } as never)
+  const boxes = (await beside.findAll({ type: 'Box' })) as { props: { width?: number; position?: string } }[]
+  const frame = boxes.find(b => b.props.position === 'absolute' && b.props.width === 6.4)
+  expect(frame).toBeDefined()
+  const pixels = boxes.filter(b => typeof b.props.width === 'number' && b.props.width > 0 && b.props.width < 6.4)
+  expect(Math.abs(Math.min(...pixels.map(b => b.props.width!)) - 0.2) < 1e-9).toBe(true)
+  await beside.unmount()
+
+  const term = await $.ui.mount({
+    plugin: 'companion',
+    component: 'BesidePrompt',
+    surface: 'terminal',
+    props: { maxColumns: 10, floatRows: 20, floatColumns: 80, isWorking: false, view: {} },
+  } as never)
+  const rows = (await term.findAll({ type: 'Box' })).filter(b => (b as { props: { height?: number } }).props.height === 1)
+  expect(rows.length).toBe(8)
+  await term.unmount()
+})
