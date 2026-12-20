@@ -318,6 +318,24 @@ export const register: Register = on => {
     }
   })
 
+  // A long share code gets pasted as a block, and then the line goes to Claude as a
+  // message instead of running. Catch those lines here and import them all the same.
+  const PASTED = /^\/(companion|skin)\s+import\s+(cc-[cs]1\.[A-Za-z0-9_-]+)\s*$/
+  on('prompt.submit', async ($, e, next) => {
+    if (e.command !== undefined || e.isMeta) return next(e)
+    const hit = PASTED.exec(e.text.trim())
+    if (hit === null) return next(e)
+    try {
+      const got = decode(hit[2]!)
+      if (got.kind === 'error') return { drop: `companion: Couldn't import: ${got.reason}.` }
+      const text = got.kind === 'creature' ? await addBreed($, got.value) : await addSkin($, got.value)
+      // Keep the reply short: the share line is the code that was just pasted.
+      return { drop: `companion: ${text.split('\n')[0]}` }
+    } catch {
+      return next(e)
+    }
+  })
+
   // The companion only watches: a failure of its own never touches the tool call.
   on('tool.call', async ($, e, next) => {
     await setMood($, 'working').catch(() => undefined)

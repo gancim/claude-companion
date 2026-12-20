@@ -33,6 +33,7 @@ const start = async ($: Args[0], on: Args[1]) => {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('theme.set', () => ({ value: { isDrawn: true } }) as never)
   on('tool.call', () => ({ result: {} }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 }
 
@@ -187,4 +188,14 @@ test('a detailed 32 x 30 creature imports and draws at the same size', async ($,
   const rows = (await term.findAll({ type: 'Box' })).filter(b => (b as { props: { height?: number } }).props.height === 1)
   expect(rows.length).toBe(8)
   await term.unmount()
+})
+
+test('a pasted import line is caught and imported, not sent to Claude', async ($, on) => {
+  await start($, on)
+  const got = await $.prompt.submit({ text: `/companion import ${encodeBreed(FROST)}` } as never)
+  expect((got as { drop?: string }).drop).toContain('has a new look')
+  const who = await $.command.run({ command: 'companion', args: '' } as never)
+  expect(who.text).toContain('Reads')
+  const plain = await $.prompt.submit({ text: 'please import this later' } as never)
+  expect((plain as { drop?: string }).drop).toBeUndefined()
 })
