@@ -47,8 +47,8 @@ Type `/skin` followed by the skin's name:
 | Command | What it looks like |
 | --- | --- |
 | `/skin amp97` | Charcoal and LCD green, monospaced text, like a 90s media player |
-| `/skin bubblegum` | Candy pinks and round bubbles, light or dark |
-| `/skin deepsea` | Midnight navy with glowing teal, serif text |
+| `/skin bubblegum` | Candy pinks and round bubbles, light or dark, with clouds, bubbles and hearts behind the chat |
+| `/skin deepsea` | Midnight navy with glowing teal, serif text, and an underwater scene behind the chat |
 | `/skin none` | Back to Claude Code's normal look |
 
 Type `/skin` by itself to see every skin you have, including the ones you made or imported. Your skin stays on until you change it, in every chat.
