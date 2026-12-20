@@ -441,8 +441,8 @@ export const register: Register = on => {
           <els.Svg
             source={pixelSvg(look, { mood: shown, blink: blink && shown === 'working' }, 2)}
             alt={`${p.name}, ${shown}`}
-            width={22}
-            height={21}
+            width={32}
+            height={30}
           />
           {words}
         </Box>
