@@ -263,3 +263,11 @@ test('a detailed drawing keeps every pixel in the terminal, or shrinks when aske
   expect(small.length).toBe(8)
   expect(halfSize(look, false)).toEqual({ columns: 16, rows: 8 })
 })
+
+test('shrinking a detailed drawing blends each 2 x 2 square', () => {
+  const rows = Array.from({ length: 30 }, (_, y) => (y < 2 ? 'OB' + '.'.repeat(30) : y < 4 ? 'BO' + '.'.repeat(30) : '.'.repeat(32)))
+  const look = lookFor('mix', { mix: { id: 'mix', name: 'Mix', palette: { O: '#000000', B: '#ffffff' }, rows } })
+  // lifted, so the drawing starts on the first line: one square above the other
+  const [line] = halfBlocks(look, { mood: 'idle', blink: false }, true, false)
+  expect(line![0]).toEqual({ text: '▀', color: '#808080', bg: '#808080' })
+})

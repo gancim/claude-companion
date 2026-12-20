@@ -225,14 +225,50 @@ export const halfSize = (look: Look, full = true) => {
   return { columns: GRID_W * n, rows: Math.ceil((GRID_H + 1) * n / 2) }
 }
 
+const toRgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
+const hex2 = (v: number) => Math.round(v).toString(16).padStart(2, '0')
+
+// Each n x n square of a detailed drawing as one color: empty when mostly empty, the
+// eye's dark or glint when it holds an eye, else the average of its colors.
+const blended = (rows: readonly string[], palette: Record<string, string>, n: number) => {
+  const out: (string | undefined)[][] = []
+  for (let y = 0; y < GRID_H; y++) {
+    const line: (string | undefined)[] = []
+    for (let x = 0; x < GRID_W; x++) {
+      const inks: string[] = []
+      for (let dy = 0; dy < n; dy++) {
+        for (let dx = 0; dx < n; dx++) {
+          const ch = rows[y * n + dy]?.[x * n + dx] ?? '.'
+          if (ch !== '.' && palette[ch] !== undefined) inks.push(ch)
+        }
+      }
+      if (inks.length * 2 < n * n) { line.push(undefined); continue }
+      const w = inks.filter(c => c === 'w').length
+      const k = inks.filter(c => c === 'k').length
+      if (w + k > 0) { line.push(palette[w > k ? 'w' : 'k']); continue }
+      let [r, g, b] = [0, 0, 0]
+      for (const c of inks) {
+        const [cr, cg, cb] = toRgb(palette[c]!)
+        r += cr; g += cg; b += cb
+      }
+      line.push('#' + [r, g, b].map(v => hex2(v / inks.length)).join(''))
+    }
+    out.push(line)
+  }
+  return out
+}
+
 export const halfBlocks = (look: Look, pose: Pose, lift = false, full = true): Half[][] => {
   const raw = look.rows(pose)
-  const rows = framed(full ? [...raw] : coarse(raw), lift)
-  const width = rows[0]?.length ?? GRID_W
-  const at = (x: number, y: number) => {
-    const ch = rows[y]?.[x]
-    return ch === undefined || ch === '.' ? undefined : look.palette[ch]
-  }
+  const n = detail(raw)
+  // Shrinking a detailed drawing blends each 2 x 2 square instead of picking one
+  // letter, so fine detail turns soft rather than speckled.
+  const colors = full || n === 1 ? raw.map(r => [...r].map(ch => (ch === '.' ? undefined : look.palette[ch]))) : blended(raw, look.palette, n)
+  const width = colors[0]?.length ?? GRID_W
+  const pad = Array.from({ length: full ? n : 1 }, () => Array.from({ length: width }, () => undefined))
+  const grid: (string | undefined)[][] = lift ? [...colors, ...pad] : [...pad, ...colors]
+  const at = (x: number, y: number) => grid[y]?.[x]
+  const rows = grid
   const lines: Half[][] = []
   for (let y = 0; y < rows.length; y += 2) {
     const line: Half[] = []
