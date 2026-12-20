@@ -68,6 +68,8 @@ You start with a Pyrlet. Two more come with the mod:
 | `/companion name <name>` | Names it |
 | `/companion` | Shows its name and how many reads, edits and commands it has watched |
 | `/companion reset` | Starts over with a fresh Pyrlet |
+| `/companion terminal image` | In the terminal, draws it as a real picture (iTerm2, Kitty, Ghostty, WezTerm) |
+| `/companion terminal blocks` | In the terminal, draws it in colored half blocks (the default, any full-color terminal) |
 
 Its moods:
 
@@ -84,7 +86,8 @@ It keeps its name, look and counts between chats.
 
 Open **https://gancim.github.io/claude-companion/**. It runs in your browser, with nothing to install.
 
-- **Creature tab:** draw on a 16 × 15 pixel grid. You can start from a built-in creature or a blank grid. Every mood previews as you draw.
+- **Creature tab:** draw on a 16 × 15 pixel grid. Start from a robot, a ghost, a mushroom, a bat or a blank grid. Every mood previews as you draw.
+- **Start from your own picture:** pick, drop or paste a drawing or photo of something you made. The editor shrinks it to 16 × 15 pixels and a few colors, right in your browser, and you touch it up with the pen.
 - **Skin tab:** pick colors, a font and bubble corners. A sample chat updates as you go, and a check warns you if text gets hard to read.
 
 When you're done, click **Copy import command** and paste it into Claude Code. It looks like this:
@@ -119,7 +122,7 @@ Every share code also works as an editor link, so friends can open it and remix 
 
 | | Desktop app | Terminal |
 | --- | --- | --- |
-| Companion on the message box | Pixel art | Colored half-block pixels, in fullscreen layout, in a terminal with full color |
+| Companion on the message box | Pixel art | Half blocks, or a real picture with `/companion terminal image`; fullscreen layout only |
 | While Claude works | Pixel art and its name | A text face like `(-_-)~` and its name |
 | Skins | Colors, fonts, bubbles and background | Colors only |
 | Commands | All | All |

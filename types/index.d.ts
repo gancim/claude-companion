@@ -8,6 +8,8 @@ export type Pet = {
 }
 export type Live = { mood: Mood; skin: string }
 export type Frame = { bob: boolean; blink: boolean }
+// How the terminal draws the companion beside the prompt.
+export type TermArt = 'blocks' | 'image'
 
 // A creature from the editor or from Claude: 16 x 15 pixels in palette letters.
 // O outline, B body, H highlight, S shade, b belly, t trim, T trim shade,
@@ -42,6 +44,7 @@ declare module 'claude-code' {
       frame: Shaped<Frame>
       breeds: Shaped<Record<string, Breed>>
       skins: Shaped<SkinDef[]>
+      term: Shaped<TermArt>
     }
   }
 }

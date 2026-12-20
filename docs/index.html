@@ -98,9 +98,10 @@
           <span style="flex:1"></span>
           <select id="template" style="width:auto">
             <option value="">Start from…</option>
-            <option value="pyrlet">Pyrlet</option>
-            <option value="brooklet">Brooklet</option>
-            <option value="mossling">Mossling</option>
+            <option value="gearbit">Gearbit, a little robot</option>
+            <option value="wispet">Wispet, a friendly ghost</option>
+            <option value="capling">Capling, a mushroom</option>
+            <option value="duskwing">Duskwing, a bat</option>
             <option value="blank">Blank</option>
           </select>
         </div>
@@ -109,6 +110,19 @@
           <div class="palette" id="palette"></div>
         </div>
         <p class="hint">Eyes are what make the moods: draw each eye 2 pixels tall in Eye (k), with a Glint (w) on top. Cheeks (c) disappear when it's hurt.</p>
+      </div>
+
+      <div class="card stack">
+        <h2>Start from your own picture</h2>
+        <p class="hint" style="margin:0">Pick a drawing or a photo of something you made. It's shrunk to 16 &times; 15 pixels and up to 11 colors, then you can touch it up with the pen. The picture never leaves your browser.</p>
+        <div class="row">
+          <button class="btn primary" id="imgpick">Choose a picture&hellip;</button>
+          <input type="file" id="imgfile" accept="image/*" hidden>
+          <label class="row" style="gap:6px;margin:0"><input type="checkbox" id="imgbg" checked> Remove background</label>
+          <label for="imgcolors" style="margin:0">Colors</label>
+          <select id="imgcolors" style="width:auto"><option>4</option><option>6</option><option selected>8</option><option>11</option></select>
+        </div>
+        <p class="hint" id="imgnote" style="margin:0">You can also drop a picture on the grid, or paste one.</p>
       </div>
 
       <div class="card">
@@ -141,7 +155,7 @@
       <div class="card stack">
         <h2>Name and share</h2>
         <div class="grid2">
-          <div><label for="cname">Name</label><input type="text" id="cname" maxlength="16" value="Pyrlet"></div>
+          <div><label for="cname">Name</label><input type="text" id="cname" maxlength="16" value="Gearbit"></div>
         </div>
         <div class="code" id="ccode"></div>
         <div class="row">
@@ -269,9 +283,9 @@ function checkBreed(r) {
 }
 
 // ---------- creature state ----------
-const TEMPLATES = {"pyrlet":{"n":"Pyrlet","p":{"O":"#6c371a","B":"#f07a3a","H":"#f6af89","S":"#c0622e","b":"#ffd08a","t":"#ffcf3f","T":"#bf9b2f","k":"#1b1b1b","w":"#ffffff","c":"#ff8a9a","m":"#7a2230"},"r":[".......tt.......","......tTt.......","......tTTt......","....OOOttOOO....","...OHHBBBBBBO...","..OHBBBBBBBBSO..","..OBBkwBBkwBSO..","..OBBkkBBkkBSO..","..OcBBBmmBBcSO..","..OBBbbbbbbBSO..","...OBbbbbbbSO...","...OBBbbbbBSO...","....OSSSSSSO....","...OBBO..OBBO...","...OOOO..OOOO..."]},"brooklet":{"n":"Brooklet","p":{"O":"#1c4665","B":"#3f9be0","H":"#8cc3ec","S":"#327cb3","b":"#bfe6ff","t":"#7ff0ff","T":"#5fb4bf","k":"#1b1b1b","w":"#ffffff","c":"#ff8a9a","m":"#7a2230"},"r":["........t.......",".......tTt......","......tTTTt.....","....OOOttOOO....","...OHHBBBBBBO...","..OHBBBBBBBBSO..","..OBBkwBBkwBSO..","..OBBkkBBkkBSO..","..OcBBBmmBBcSO..","..OBBbbbbbbBSO..","...OBbbbbbbSO...","...OBBbbbbBSO...","....OSSSSSSO....","...OBBO..OBBO...","...OOOO..OOOO..."]},"mossling":{"n":"Mossling","p":{"O":"#295329","B":"#5cb85c","H":"#9dd49d","S":"#4a934a","b":"#d9f5b0","t":"#4caf50","T":"#39833c","k":"#1b1b1b","w":"#ffffff","c":"#ff8a9a","m":"#7a2230"},"r":[".........tt.....",".......ttTt.....","......tTt.......","....OOOttOOO....","...OHHBBBBBBO...","..OHBBBBBBBBSO..","..OBBkwBBkwBSO..","..OBBkkBBkkBSO..","..OcBBBmmBBcSO..","..OBBbbbbbbBSO..","...OBbbbbbbSO...","...OBBbbbbBSO...","....OSSSSSSO....","...OBBO..OBBO...","...OOOO..OOOO..."]}}
-let pal = { ...TEMPLATES.pyrlet.p }
-let px = TEMPLATES.pyrlet.r.map(r => r.split(''))
+const TEMPLATES = {"gearbit":{"n":"Gearbit","p":{"O":"#26303a","B":"#9aa7b4","H":"#d5dde5","S":"#6b7785","b":"#12343b","t":"#ff5a5a","T":"#6b7785","k":"#5cf2c8","w":"#ffffff","c":"#ff8fb8","m":"#5cf2c8"},"r":[".......tt.......","........T.......","..OOOOOOOOOOOO..","..OHBBBBBBBBSO..","..OBbbbbbbbbSO..","..OBbkwbbkwbSO..","..OBbkkbbkkbSO..","..OBbbbmmbbbSO..","..OBBBBBBBBBSO..","..OOOOOOOOOOOO..","....OBBBBBBO....","...TOBBttBBOT...","....OBBBBBBO....","....OTO..OTO....","....OOO..OOO...."]},"wispet":{"n":"Wispet","p":{"O":"#4b3f72","B":"#e9e4ff","H":"#ffffff","S":"#b9addf","k":"#2a2140","w":"#ffffff","c":"#ffb3d1","m":"#2a2140"},"r":["................",".....OOOOOO.....","....OHHBBBBO....","...OHBBBBBBBO...","...OBBBBBBBBO...","..OBBkwBBkwBBO..","..OBBkkBBkkBBO..","..OBcBBmmBBcBO..","..OBBBBBBBBBBO..","..OBBBBBBBBBSO..","..OBBBBBBBBSSO..","..OBBBBBBBBSSO..","..OBBBOBBOBBSO..","...OOO.OO.OOO...","................"]},"capling":{"n":"Capling","p":{"O":"#3a1f1a","B":"#f3e2c3","H":"#fff3e0","S":"#cdb894","b":"#fff8ea","t":"#e2463b","T":"#a8322a","k":"#2b1b17","w":"#ffffff","c":"#f6a0a0","m":"#8a2a2a"},"r":["....OOOOOOOO....","..OOttHtttHttOO.",".OttHHtttttHHttO",".OtttttHHttttttO",".OTTTTTTTTTTTTTO","..OOOOOOOOOOOOO.","....OBkwBkwBO...","....OBkkBkkBO...","....OcBBmBBcO...","....ObbbbbbbO...","....OBbbbbbBO...","....OBBBBBBBO...","....OSBBBBBSO...","....OSO...OSO...","....OOO...OOO..."]},"duskwing":{"n":"Duskwing","p":{"O":"#1b1530","B":"#5a4a9c","H":"#8a7bd0","S":"#3d3270","b":"#c9bff2","t":"#2e2550","T":"#7a6ab8","k":"#ffd23f","w":"#ffffff","c":"#ff8fb8","m":"#1b1530"},"r":["................","....O......O....","...OtO....OtO...","...OBBOOOOBBO...","OO.OBBBBBBBBO.OO","OtOOBkwBBkwBOOtO","OttOBkkBBkkBOttO","OTttOBBmmBBOttTO",".OTtOcbbbbcOtTO.","..OTOBbbbbBOTO..","...OOBBBBBBOO...",".....OBBBBO.....",".....OSOOSO.....",".....OO..OO.....","................"]}}
+let pal = { ...TEMPLATES.gearbit.p }
+let px = TEMPLATES.gearbit.r.map(r => r.split(''))
 let ink = 'B', tool = 'pen', mirror = false
 
 const gridEl = document.getElementById('grid')
@@ -386,9 +400,116 @@ function loadBreed(b) {
 document.getElementById('cname').addEventListener('input', refresh)
 document.getElementById('template').addEventListener('change', e => {
   const v = e.target.value; if (!v) return
-  if (v === 'blank') loadBreed({ n: 'Creature', p: { ...TEMPLATES.pyrlet.p }, r: Array(H).fill('.'.repeat(W)) })
+  if (v === 'blank') loadBreed({ n: 'Creature', p: { ...TEMPLATES.gearbit.p }, r: Array(H).fill('.'.repeat(W)) })
   else loadBreed(TEMPLATES[v])
   e.target.value = ''
+})
+
+// ---------- picture import ----------
+// Shrinks any picture to the grid: crop to what isn't background, keep its shape,
+// group its colors into a few, and give each group a palette letter.
+let lastImage = null
+const imgNote = document.getElementById('imgnote')
+
+function readPicture(file) {
+  if (!file || !file.type.startsWith('image/')) { imgNote.textContent = 'That file is not a picture.'; return }
+  const url = URL.createObjectURL(file)
+  const img = new Image()
+  img.onload = () => { lastImage = img; importPicture(img); URL.revokeObjectURL(url) }
+  img.onerror = () => { imgNote.textContent = "Couldn't read that picture."; URL.revokeObjectURL(url) }
+  img.src = url
+}
+
+function importPicture(img) {
+  const maxSide = 256
+  const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight))
+  const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k))
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h
+  const ctx = cv.getContext('2d', { willReadFrequently: true })
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(img, 0, 0, w, h)
+  const data = ctx.getImageData(0, 0, w, h).data
+  const at = (x, y) => { const i = (y * w + x) * 4; return [data[i], data[i + 1], data[i + 2], data[i + 3]] }
+  const dist = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
+
+  // Background: transparent pixels, or (if asked) the color the corners share.
+  const removeBg = document.getElementById('imgbg').checked
+  const corners = [at(0, 0), at(w - 1, 0), at(0, h - 1), at(w - 1, h - 1)].filter(c => c[3] > 128)
+  const bg = corners.length ? corners.reduce((s, c) => [s[0] + c[0] / corners.length, s[1] + c[1] / corners.length, s[2] + c[2] / corners.length], [0, 0, 0]) : null
+  const isBg = c => c[3] < 128 || (removeBg && bg && dist(c, bg) < 40 * 40)
+
+  // Crop to the subject.
+  let x0 = w, y0 = h, x1 = -1, y1 = -1
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!isBg(at(x, y))) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y) }
+  if (x1 < 0) { imgNote.textContent = 'Everything looked like background. Try unticking Remove background.'; return }
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1
+
+  // Fit it in the grid, keeping its shape, standing on the bottom row.
+  const scale = Math.min(W / cw, H / ch)
+  const gw = Math.max(1, Math.min(W, Math.round(cw * scale))), gh = Math.max(1, Math.min(H, Math.round(ch * scale)))
+  const ox = Math.floor((W - gw) / 2), oy = H - gh
+
+  // Each grid pixel takes the most common non-background color in its area.
+  const cells = []
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+    const sx0 = x0 + Math.floor(gx * cw / gw), sx1 = x0 + Math.max(Math.floor((gx + 1) * cw / gw), Math.floor(gx * cw / gw) + 1)
+    const sy0 = y0 + Math.floor(gy * ch / gh), sy1 = y0 + Math.max(Math.floor((gy + 1) * ch / gh), Math.floor(gy * ch / gh) + 1)
+    const seen = new Map(); let total = 0, bgCount = 0
+    for (let y = sy0; y < Math.min(sy1, h); y++) for (let x = sx0; x < Math.min(sx1, w); x++) {
+      const c = at(x, y); total++
+      if (isBg(c)) { bgCount++; continue }
+      const key = (c[0] >> 3) + ',' + (c[1] >> 3) + ',' + (c[2] >> 3)
+      const e = seen.get(key); if (e) e.n++; else seen.set(key, { n: 1, c })
+    }
+    if (bgCount * 2 > total || !seen.size) continue
+    let best = null; for (const e of seen.values()) if (!best || e.n > best.n) best = e
+    cells.push({ x: ox + gx, y: oy + gy, c: best.c })
+  }
+
+  // Group the colors (k-means), most common first.
+  const want = Math.min(Number(document.getElementById('imgcolors').value), 11, cells.length)
+  let centers = []
+  for (const cell of cells) { if (centers.length >= want) break; if (centers.every(c => dist(c, cell.c) > 30 * 30)) centers.push(cell.c.slice(0, 3)) }
+  const nearest = c => { let bi = 0, bd = Infinity; centers.forEach((m, i) => { const d = dist(c, m); if (d < bd) { bd = d; bi = i } }); return bi }
+  for (let round = 0; round < 10; round++) {
+    const sums = centers.map(() => [0, 0, 0, 0])
+    for (const cell of cells) { const s = sums[nearest(cell.c)]; s[0] += cell.c[0]; s[1] += cell.c[1]; s[2] += cell.c[2]; s[3]++ }
+    centers = centers.map((m, i) => sums[i][3] ? [sums[i][0] / sums[i][3], sums[i][1] / sums[i][3], sums[i][2] / sums[i][3]] : m)
+  }
+  // Drop groups nothing landed in, so each letter is a color the picture really has.
+  centers = centers.filter((m, i) => cells.some(cell => nearest(cell.c) === i))
+  const counts = centers.map(() => 0); const label = cells.map(cell => { const i = nearest(cell.c); counts[i]++; return i })
+
+  // Letters: the darkest group outlines, the most common is the body, the rest in turn.
+  const lum = m => 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]
+  const order = centers.map((_, i) => i)
+  const darkest = order.reduce((a, b) => lum(centers[b]) < lum(centers[a]) ? b : a, 0)
+  const byCount = order.filter(i => i !== darkest).sort((a, b) => counts[b] - counts[a])
+  const letters = {}; letters[darkest] = 'O'
+  const rest = ['B', 'H', 'S', 'b', 't', 'T', 'c', 'm', 'k', 'w']
+  byCount.forEach((i, n) => { letters[i] = rest[n] })
+  if (centers.length === 1) letters[darkest] = 'B'
+
+  const hex = m => '#' + m.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')
+  const newPal = { ...pal }
+  for (const [i, ch] of Object.entries(letters)) newPal[ch] = hex(centers[i])
+  const rows = Array.from({ length: H }, () => Array(W).fill('.'))
+  cells.forEach((cell, n) => { rows[cell.y][cell.x] = letters[label[n]] })
+  if (!newPal.B) newPal.B = newPal.O || '#888888'
+  loadBreed({ n: document.getElementById('cname').value.trim() || 'Creature', p: newPal, r: rows.map(r => r.join('')) })
+  imgNote.textContent = `Shrunk to ${gw} × ${gh} pixels with ${centers.length} colors. Touch it up with the pen, and give it eyes in Eye (k) and Glint (w) so its moods show.`
+}
+
+document.getElementById('imgpick').addEventListener('click', () => document.getElementById('imgfile').click())
+document.getElementById('imgfile').addEventListener('change', e => { readPicture(e.target.files[0]); e.target.value = '' })
+document.getElementById('imgbg').addEventListener('change', () => { if (lastImage) importPicture(lastImage) })
+document.getElementById('imgcolors').addEventListener('change', () => { if (lastImage) importPicture(lastImage) })
+gridEl.addEventListener('dragover', e => { e.preventDefault() })
+gridEl.addEventListener('drop', e => { e.preventDefault(); readPicture(e.dataTransfer.files[0]) })
+document.addEventListener('paste', e => {
+  if (!document.getElementById('view-creature').classList.contains('on')) return
+  const item = [...e.clipboardData.items].find(i => i.type.startsWith('image/'))
+  if (item) { e.preventDefault(); readPicture(item.getAsFile()) }
 })
 
 // ---------- copying ----------

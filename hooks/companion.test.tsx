@@ -88,6 +88,24 @@ test('a creature code imports, becomes the companion and draws', async ($, on) =
   expect(rows.length).toBe(8)
   expect((await term.find({ type: 'Text', text: /▀/ }))?.text).toContain('▀')
   await term.unmount()
+
+  const switched = await $.command.run({ command: 'companion', args: 'terminal image' } as never)
+  expect(switched.text).toContain('picture')
+  const pic = await $.ui.mount({
+    plugin: 'companion',
+    component: 'BesidePrompt',
+    surface: 'terminal',
+    props: { maxColumns: 10, floatRows: 20, floatColumns: 80, isWorking: false, view: {} },
+  } as never)
+  const img = (await pic.find({ type: 'Image' })) as { props: { columns: number; rows: number; source: { rgba: string; width: number; height: number } } } | undefined
+  expect(img?.props.columns).toBe(8)
+  expect(img?.props.rows).toBe(4)
+  expect(img?.props.source.width).toBe(128)
+  expect(img?.props.source.height).toBe(128)
+  expect(img?.props.source.rgba.length).toBe(Math.ceil((128 * 128 * 4) / 3) * 4)
+  await pic.unmount()
+  const back = await $.command.run({ command: 'companion', args: 'terminal blocks' } as never)
+  expect(back.text).toContain('half blocks')
 })
 
 test('a broken code is refused with a reason', async ($, on) => {

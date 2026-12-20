@@ -173,16 +173,21 @@ export const spriteRuns = (look: Look, pose: Pose): Run[] => {
 // The terminal draws two pixels per character cell: the upper with ▀ in the text color,
 // the lower in the cell's background. Runs of the same pair share one piece of text.
 export type Half = { text: string; color?: string; bg?: string }
-export const HALF_ROWS = Math.ceil(GRID_H / 2)
+export const HALF_ROWS = Math.ceil((GRID_H + 1) / 2)
+const BLANK = '.'.repeat(GRID_W)
 
-export const halfBlocks = (look: Look, pose: Pose): Half[][] => {
-  const rows = look.rows(pose)
+// One spare pixel row lets the creature bob by a single pixel, half a character,
+// without growing: it stands on the bottom row, and lifts into the spare row on top.
+const framed = (rows: string[], lift: boolean) => (lift ? [...rows, BLANK] : [BLANK, ...rows])
+
+export const halfBlocks = (look: Look, pose: Pose, lift = false): Half[][] => {
+  const rows = framed(look.rows(pose), lift)
   const at = (x: number, y: number) => {
     const ch = rows[y]?.[x]
     return ch === undefined || ch === '.' ? undefined : look.palette[ch]
   }
   const lines: Half[][] = []
-  for (let y = 0; y < GRID_H; y += 2) {
+  for (let y = 0; y < rows.length; y += 2) {
     const line: Half[] = []
     for (let x = 0; x < GRID_W; x++) {
       const top = at(x, y)
@@ -203,6 +208,63 @@ export const halfBlocks = (look: Look, pose: Pose): Half[][] => {
     lines.push(line)
   }
   return lines
+}
+
+// A real picture for terminals that show images: RGBA pixels, each sprite pixel drawn
+// as a SCALE x SCALE square so the terminal's own scaling keeps the edges crisp.
+export const IMAGE_COLS = 8
+export const IMAGE_ROWS = 4
+const SCALE = 8
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+
+const toBase64 = (bytes: Uint8Array) => {
+  let out = ''
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0)
+    out += B64[(n >> 18) & 63]! + B64[(n >> 12) & 63]!
+    out += i + 1 < bytes.length ? B64[(n >> 6) & 63]! : '='
+    out += i + 2 < bytes.length ? B64[n & 63]! : '='
+  }
+  return out
+}
+
+const rgb = (hex: string): [number, number, number] => [
+  parseInt(hex.slice(1, 3), 16),
+  parseInt(hex.slice(3, 5), 16),
+  parseInt(hex.slice(5, 7), 16),
+]
+
+const pictures = new Map<string, { rgba: string; width: number; height: number }>()
+
+export const spriteImage = (look: Look, pose: Pose, lift = false) => {
+  const rows = framed(look.rows(pose), lift)
+  const key = JSON.stringify([look.palette, rows])
+  const kept = pictures.get(key)
+  if (kept !== undefined) return kept
+  const width = GRID_W * SCALE
+  const height = rows.length * SCALE
+  const px = new Uint8Array(width * height * 4)
+  rows.forEach((row, y) => {
+    for (let x = 0; x < GRID_W; x++) {
+      const ch = row[x]
+      const hex = ch === undefined || ch === '.' ? undefined : look.palette[ch]
+      if (hex === undefined) continue
+      const [r, g, b] = rgb(hex)
+      for (let dy = 0; dy < SCALE; dy++) {
+        for (let dx = 0; dx < SCALE; dx++) {
+          const i = ((y * SCALE + dy) * width + x * SCALE + dx) * 4
+          px[i] = r
+          px[i + 1] = g
+          px[i + 2] = b
+          px[i + 3] = 255
+        }
+      }
+    }
+  })
+  const picture = { rgba: toBase64(px), width, height }
+  if (pictures.size > 64) pictures.clear()
+  pictures.set(key, picture)
+  return picture
 }
 
 // The same pixels as an SVG, for the pane on surfaces that draw one.

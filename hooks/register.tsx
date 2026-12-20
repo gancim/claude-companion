@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
-import type { Breed, Frame, Live, Pet, SkinDef } from '../types'
+import type { Breed, Frame, Live, Pet, SkinDef, TermArt } from '../types'
 import {
   CREATURE_PROMPT,
   EDITOR_URL,
@@ -16,7 +16,7 @@ import {
 import { SPECIES, isSpecies } from './creature'
 import { SKINS, buildSkin, findSkin } from './skins'
 import type { Skin } from './skins'
-import { FACE_GLYPH, GRID_W, HALF_ROWS, PX, PY, SPRITE_COLS, SPRITE_ROWS, builtinBreed, halfBlocks, lookFor, pixelSvg, spriteRuns } from './sprite'
+import { FACE_GLYPH, GRID_W, HALF_ROWS, IMAGE_COLS, IMAGE_ROWS, PX, PY, SPRITE_COLS, SPRITE_ROWS, builtinBreed, halfBlocks, lookFor, pixelSvg, spriteImage, spriteRuns } from './sprite'
 
 const FRESH: Pet = { name: 'Pyrlet', species: 'pyrlet', stats: { reads: 0, edits: 0, commands: 0, other: 0 } }
 
@@ -25,6 +25,7 @@ const live = atom({ plugin: 'companion', key: 'live' } as const, { mood: 'idle',
 const frame = atom({ plugin: 'companion', key: 'frame' } as const, { bob: false, blink: false } as Frame, { shape: 'frame-1' })
 const breeds = atom({ plugin: 'companion', key: 'breeds' } as const, {} as Record<string, Breed>, { shape: 'breeds-1' })
 const skins = atom({ plugin: 'companion', key: 'skins' } as const, [] as SkinDef[], { shape: 'skins-1' })
+const term = atom({ plugin: 'companion', key: 'term' } as const, 'blocks' as TermArt, { shape: 'term-1' })
 
 const KIND: Record<string, keyof Pet['stats']> = {
   Read: 'reads', Grep: 'reads', Glob: 'reads',
@@ -185,6 +186,9 @@ export const register: Register = on => {
     }
     await showStatus($)
 
+    const art = await $.store.get('term')
+    await update($, term, () => (art === 'image' ? 'image' : 'blocks'))
+
     const skin = (await $.store.get('skin')) as string | undefined
     if (skin !== undefined && skin !== 'none') {
       await applySkin($, skin)
@@ -285,6 +289,23 @@ export const register: Register = on => {
     if (verb === 'editor') {
       return { text: `Draw creatures and design skins: ${EDITOR_URL}` }
     }
+    if (verb === 'terminal') {
+      const want = value.toLowerCase()
+      if (want !== 'image' && want !== 'blocks') {
+        const now = await read($, term)
+        return {
+          text: `In the terminal your companion is drawn as ${now}.\n  /companion terminal image   a real picture, for iTerm2, Kitty, Ghostty or WezTerm\n  /companion terminal blocks  colored half blocks, for any terminal with full color`,
+        }
+      }
+      await update($, term, () => want)
+      await $.store.set('term', want)
+      return {
+        text:
+          want === 'image'
+            ? 'The terminal now draws your companion as a picture. If you see only a dim label, your terminal does not show images: use /companion terminal blocks.'
+            : 'The terminal now draws your companion in half blocks.',
+      }
+    }
     if (verb === 'reset') {
       await savePet($, () => FRESH)
       await showStatus($)
@@ -324,11 +345,24 @@ export const register: Register = on => {
 
     // The terminal has whole character cells: half blocks, two pixels to a cell.
     if (e.surface === 'terminal') {
+      const lift = bob
+      if ((await read($, term)) === 'image') {
+        if (e.props.floatRows < IMAGE_ROWS || e.props.floatColumns < IMAGE_COLS + 4) return next(e)
+        const { Image } = $.ui.resolve(e)
+        const p = await read($, pet)
+        return (
+          <Box width={0} height={0}>
+            <Box position="absolute" anchor="above" bottom={0} right={2} width={IMAGE_COLS} height={IMAGE_ROWS}>
+              <Image key="companion" source={spriteImage(look, { mood: shown, blink }, lift)} columns={IMAGE_COLS} rows={IMAGE_ROWS} alt={p.name} />
+            </Box>
+          </Box>
+        )
+      }
       if (e.props.floatRows < HALF_ROWS || e.props.floatColumns < GRID_W + 4) return next(e)
       return (
         <Box width={0} height={0}>
           <Box position="absolute" anchor="above" bottom={0} right={2} width={GRID_W} height={HALF_ROWS} flexDirection="column">
-            {halfBlocks(look, { mood: shown, blink }).map((line, y) => (
+            {halfBlocks(look, { mood: shown, blink }, lift).map((line, y) => (
               <Box key={`row-${y}`} flexDirection="row" height={1}>
                 {line.map((piece, i) => (
                   <Text key={`px-${y}-${i}`} color={piece.color} backgroundColor={piece.bg}>
