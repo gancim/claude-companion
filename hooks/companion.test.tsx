@@ -2,6 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import { checkSkin, encodeBreed, encodeSkin } from './codes'
+import { halfBlocks, halfSize, lookFor } from './sprite'
 
 const ROWS = [
   '................',
@@ -159,7 +160,7 @@ test('a skin code imports and goes on', async ($, on) => {
   expect(got.text).toContain('/skin import cc-s1.')
 })
 
-test('a detailed 32 x 30 creature imports and draws at the same size', async ($, on) => {
+test('a detailed 32 x 30 creature imports and draws every pixel', async ($, on) => {
   await start($, on)
   const big = ROWS.flatMap(r => {
     const wide = [...r].map(ch => ch + ch).join('')
@@ -188,8 +189,19 @@ test('a detailed 32 x 30 creature imports and draws at the same size', async ($,
     props: { maxColumns: 10, floatRows: 20, floatColumns: 80, isWorking: false, view: {} },
   } as never)
   const rows = (await term.findAll({ type: 'Box' })).filter(b => (b as { props: { height?: number } }).props.height === 1)
-  expect(rows.length).toBe(8)
+  expect(rows.length).toBe(16)
   await term.unmount()
+
+  // With too little room it shrinks to 16 x 8 instead of disappearing.
+  const tight = await $.ui.mount({
+    plugin: 'companion',
+    component: 'BesidePrompt',
+    surface: 'terminal',
+    props: { maxColumns: 10, floatRows: 10, floatColumns: 80, isWorking: false, view: {} },
+  } as never)
+  const few = (await tight.findAll({ type: 'Box' })).filter(b => (b as { props: { height?: number } }).props.height === 1)
+  expect(few.length).toBe(8)
+  await tight.unmount()
 })
 
 test('a pasted import line is caught and imported, not sent to Claude', async ($, on) => {
@@ -237,4 +249,17 @@ test('a skin whose surfaces get darker from s0 up is refused', () => {
   expect(typeof checkSkin(base)).toBe('string')
   const fixed = { ...base, gray: { ...base.gray, s0: '#f5f0ea', s1: '#fbf8f4', s2: '#ffffff' } }
   expect(typeof checkSkin(fixed)).toBe('object')
+})
+
+test('a detailed drawing keeps every pixel in the terminal, or shrinks when asked', () => {
+  const fine = ROWS.flatMap(r => { const w = r.replace(/./g, c => c + c); return [w, w] })
+  const look = lookFor('frostling', { frostling: { ...FROST, rows: fine } })
+  const pose = { mood: 'idle', blink: false } as const
+  expect(halfSize(look)).toEqual({ columns: 32, rows: 16 })
+  const big = halfBlocks(look, pose)
+  expect(big.length).toBe(16)
+  expect(big.every(line => line.reduce((n, p) => n + p.text.length, 0) === 32)).toBe(true)
+  const small = halfBlocks(look, pose, false, false)
+  expect(small.length).toBe(8)
+  expect(halfSize(look, false)).toEqual({ columns: 16, rows: 8 })
 })

@@ -218,8 +218,17 @@ const framed = (rows: string[], lift: boolean) => {
   return lift ? [...rows, ...pad] : [...pad, ...rows]
 }
 
-export const halfBlocks = (look: Look, pose: Pose, lift = false): Half[][] => {
-  const rows = framed(coarse(look.rows(pose)), lift)
+// How many character cells a look takes in the terminal: a detailed (32 x 30) drawing
+// keeps every pixel at 32 x 16 when `full`, else everything is drawn at 16 x 8.
+export const halfSize = (look: Look, full = true) => {
+  const n = full ? detail(look.rows({ mood: 'idle', blink: false })) : 1
+  return { columns: GRID_W * n, rows: Math.ceil((GRID_H + 1) * n / 2) }
+}
+
+export const halfBlocks = (look: Look, pose: Pose, lift = false, full = true): Half[][] => {
+  const raw = look.rows(pose)
+  const rows = framed(full ? [...raw] : coarse(raw), lift)
+  const width = rows[0]?.length ?? GRID_W
   const at = (x: number, y: number) => {
     const ch = rows[y]?.[x]
     return ch === undefined || ch === '.' ? undefined : look.palette[ch]
@@ -227,7 +236,7 @@ export const halfBlocks = (look: Look, pose: Pose, lift = false): Half[][] => {
   const lines: Half[][] = []
   for (let y = 0; y < rows.length; y += 2) {
     const line: Half[] = []
-    for (let x = 0; x < GRID_W; x++) {
+    for (let x = 0; x < width; x++) {
       const top = at(x, y)
       const bottom = at(x, y + 1)
       const cell: Half =

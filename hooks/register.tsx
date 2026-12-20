@@ -16,7 +16,7 @@ import {
 import { SPECIES, isSpecies } from './creature'
 import { SKINS, buildSkin, findSkin } from './skins'
 import type { Skin } from './skins'
-import { coarse, FACE_GLYPH, GRID_W, HALF_ROWS, IMAGE_COLS, IMAGE_ROWS, PX, PY, SPRITE_COLS, SPRITE_ROWS, builtinBreed, halfBlocks, lookFor, pixelSvg, spriteImage, spriteRuns } from './sprite'
+import { coarse, FACE_GLYPH, IMAGE_COLS, IMAGE_ROWS, PX, PY, SPRITE_COLS, SPRITE_ROWS, builtinBreed, halfBlocks, halfSize, lookFor, pixelSvg, spriteImage, spriteRuns } from './sprite'
 
 const FRESH: Pet = { name: 'Pyrlet', species: 'pyrlet', stats: { reads: 0, edits: 0, commands: 0, other: 0 } }
 
@@ -385,11 +385,15 @@ export const register: Register = on => {
           </Box>
         )
       }
-      if (e.props.floatRows < HALF_ROWS || e.props.floatColumns < GRID_W + 4) return next(e)
+      // Every pixel when there is room; a detailed drawing shrinks to 16 x 8 when not.
+      const big = halfSize(look)
+      const full = e.props.floatRows >= big.rows && e.props.floatColumns >= big.columns + 4
+      const size = full ? big : halfSize(look, false)
+      if (e.props.floatRows < size.rows || e.props.floatColumns < size.columns + 4) return next(e)
       return (
         <Box width={0} height={0}>
-          <Box position="absolute" anchor="above" bottom={0} right={2} width={GRID_W} height={HALF_ROWS} flexDirection="column">
-            {halfBlocks(look, { mood: shown, blink }, lift).map((line, y) => (
+          <Box position="absolute" anchor="above" bottom={0} right={2} width={size.columns} height={size.rows} flexDirection="column">
+            {halfBlocks(look, { mood: shown, blink }, lift, full).map((line, y) => (
               <Box key={`row-${y}`} flexDirection="row" height={1}>
                 {line.map((piece, i) => (
                   <Text key={`px-${y}-${i}`} color={piece.color} backgroundColor={piece.bg}>
