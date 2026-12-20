@@ -88,8 +88,8 @@ It keeps its name, look and counts between chats.
 
 Open **https://gancim.github.io/claude-companion/editor/**. It runs in your browser, with nothing to install.
 
-- **Creature tab:** draw on a 16 × 15 pixel grid, or switch to 32 × 30 for more detail. Both show at the same size in Claude Code. Start from a robot, a ghost, a mushroom, a bat or a blank grid. Every mood previews as you draw.
-- **Start from your own picture:** pick, drop or paste a drawing or photo of something you made. The editor shrinks it to 16 × 15 pixels and a few colors, right in your browser, and you touch it up with the pen.
+- **Creature tab:** draw on a 32 × 30 pixel grid, with tools to move and center the drawing. Start from a robot, a ghost, a mushroom, a bat, a pizza slice or a blank grid. Older 16 × 15 codes still open, doubled. Every mood previews as you draw.
+- **Start from your own picture:** pick, drop or paste a drawing or photo of something you made. The editor shrinks it to 32 × 30 pixels and a few colors, right in your browser, and you touch it up with the pen.
 - **Skin tab:** pick colors, a font and bubble corners. A sample chat updates as you go, and a check warns you if text gets hard to read.
 
 When you're done, click **Copy import command** and paste it into Claude Code. It looks like this:

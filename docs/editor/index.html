@@ -7,9 +7,10 @@
 <meta name="description" content="Draw a pixel companion or design a skin for Claude Code, then share it as one line.">
 <style>
   :root {
-    --bg: #14161b; --panel: #1c1f26; --panel2: #232731; --line: #333847;
-    --text: #e9ecf2; --muted: #9aa3b5; --accent: #ffb547; --accent2: #6ee7b7; --danger: #ff6b6b;
-    --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --bg: #0d0e13; --panel: #181b24; --panel2: #11131a; --line: #2a2e3b;
+    --text: #eef0f6; --muted: #9aa1b4; --accent: #ffc247; --accent2: #5ff2c4; --danger: #ff6b6b;
+    --pink: #ff6fb1; --violet: #a98bff;
+    --radius: 18px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -75,14 +76,65 @@
   #chat .prompt { margin-top: auto; border-radius: 14px; padding: 12px 14px; font-size: 14px; border: 1px solid; }
   .contrast { font-size: 13px; margin-top: 8px; }
   footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 40px; color: var(--muted); font-size: 13px; }
+
+  /* ---- the website's look ---- */
+  body { overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -2; background:
+    radial-gradient(600px 400px at 85% -5%, #ff6fb122, transparent 70%),
+    radial-gradient(700px 500px at -10% 30%, #5ff2c41a, transparent 70%),
+    linear-gradient(#ffffff06 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, #ffffff06 1px, transparent 1px) 0 0 / 24px 24px; }
+  a { color: var(--accent2); }
+  nav.top { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); background: #0d0e13cc; border-bottom: 1px solid #ffffff0d; }
+  nav.top .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 22px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; color: var(--text); }
+  .brand canvas { width: 28px; height: 26px; image-rendering: pixelated; }
+  nav.top .links { display: flex; gap: 18px; margin-left: auto; font-size: 14px; }
+  nav.top .links a { color: var(--muted); text-decoration: none; }
+  nav.top .links a:hover, nav.top .links a[aria-current] { color: var(--text); }
+  .intro { max-width: 1180px; margin: 0 auto; padding: 44px 24px 6px; }
+  .kicker { font: 600 12px var(--mono); letter-spacing: 1.6px; text-transform: uppercase; color: var(--pink); }
+  .intro h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -1.2px; margin: 10px 0 12px; }
+  .intro h1 .grad { background: linear-gradient(90deg, var(--pink), var(--accent) 50%, var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .intro p { color: #c5cad8; font-size: 17px; max-width: 640px; margin: 0; }
+  .tabs { margin-top: 22px; }
+  .tab { font-weight: 600; font-size: 14px; background: var(--panel); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #160b18; }
+  .card { background: linear-gradient(180deg, #1b1e28, #15171f); padding: 22px; }
+  h2 { font-size: 17px; letter-spacing: -.2px; }
+  button.btn { border-radius: 12px; background: var(--panel); font-weight: 600; transition: transform .12s, border-color .12s; }
+  button.btn:hover { transform: translateY(-1px); border-color: #4a5065; }
+  button.btn.primary { background: linear-gradient(135deg, var(--pink), var(--violet)); border: 0; color: #160b18; box-shadow: 0 8px 30px #ff6fb140; }
+  button.btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #160b18; }
+  input[type=text], textarea, select { border-radius: 10px; background: #0b0c10; }
+  .code { background: #0b0c10; color: #c8ccd6; border-radius: 12px; }
+  #grid { border-radius: 10px; }
+  .moods canvas { background: #0f1117; border: 1px solid var(--line); }
+  .swatch[aria-pressed="true"] { border-color: var(--accent); background: #0f1117; }
+  footer { border-top: 1px solid #ffffff0d; padding-top: 28px; max-width: none; }
+  footer .wrap { max-width: 1180px; margin: 0 auto; display: flex; gap: 18px; flex-wrap: wrap; }
+  footer .sp { flex: 1; }
+  @media (max-width: 700px) { nav.top .links a.opt { display: none; } }
 </style>
 </head>
 <body>
-<header>
-  <a href="../" class="home" aria-label="Back to the claude-companion home page">&larr; claude-companion</a>
-  <h1>Companion editor</h1>
-  <p>Draw a pixel companion or design a skin for Claude Code, then share it as one line anyone can paste. <a href="../#install">Install the mod</a> to use it.</p>
-</header>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><canvas id="logo" width="16" height="15" aria-hidden="true"></canvas>claude-companion</a>
+    <div class="links">
+      <a class="opt" href="../#how">How it works</a>
+      <a class="opt" href="../#skins">Skins</a>
+      <a href="./" aria-current="page">Editor</a>
+      <a href="../#install">Install</a>
+      <a href="https://github.com/gancim/claude-companion">GitHub</a>
+    </div>
+  </div>
+</nav>
+<div class="intro">
+  <span class="kicker">Editor</span>
+  <h1>Make your own <span class="grad">companion or skin.</span></h1>
+  <p>Draw a pixel companion or design a skin for Claude Code, then share it as one line anyone can paste. Everything runs in your browser. <a href="../#install">Install the mod</a> to use it.</p>
+</div>
 
 <div class="tabs" role="tablist">
   <button class="tab" role="tab" id="tab-creature" aria-selected="true" aria-controls="view-creature">Creature</button>
@@ -102,10 +154,6 @@
           <button class="btn" id="mirror" aria-pressed="false" title="Draw both halves at once">Mirror</button>
           <button class="btn" data-tool="move" aria-pressed="false" title="Drag the whole drawing around the grid">Move</button>
           <span style="flex:1"></span>
-          <select id="csize" style="width:auto" aria-label="Grid size">
-            <option value="16">16 &times; 15</option>
-            <option value="32">32 &times; 30, detailed</option>
-          </select>
           <select id="template" style="width:auto">
             <option value="">Start from…</option>
             <option value="gearbit">Gearbit, a little robot</option>
@@ -129,12 +177,12 @@
           <div id="grid" aria-label="Pixel grid, 16 by 15"></div>
           <div class="palette" id="palette"></div>
         </div>
-        <p class="hint">Eyes are what make the moods: draw each eye <span id="eyehint">2 pixels tall</span> in Eye (k), with a Glint (w) on top. Cheeks (c) disappear when it's hurt.</p>
+        <p class="hint">Eyes are what make the moods: draw each eye 4 pixels tall in Eye (k), with a Glint (w) on top. Cheeks (c) disappear when it's hurt.</p>
       </div>
 
       <div class="card stack">
         <h2>Start from your own picture</h2>
-        <p class="hint" style="margin:0">Pick a drawing or a photo of something you made. It's shrunk to 16 &times; 15 pixels and up to 11 colors, then you can touch it up with the pen. The picture never leaves your browser.</p>
+        <p class="hint" style="margin:0">Pick a drawing or a photo of something you made. It's shrunk to 32 &times; 30 pixels and up to 11 colors, then you can touch it up with the pen. The picture never leaves your browser.</p>
         <div class="row">
           <button class="btn primary" id="imgpick">Choose a picture&hellip;</button>
           <input type="file" id="imgfile" accept="image/*" hidden>
@@ -251,7 +299,7 @@
     </div>
   </section>
 </main>
-<footer>A community mod for Claude Code, not made by Anthropic. Share yours with #ClaudeCompanion or #ClaudeSkins.</footer>
+<footer><div class="wrap"><span>A community mod for Claude Code, not made by Anthropic. Share yours with #ClaudeCompanion or #ClaudeSkins.</span><span class="sp"></span><a href="../">Home</a><a href="https://github.com/gancim/claude-companion">GitHub</a><span>MIT license</span></div></footer>
 
 <script>
 // ---------- share codes: same format as hooks/codes.ts ----------
@@ -279,7 +327,8 @@ function fromB64(code) {
   return new TextDecoder().decode(new Uint8Array(bytes))
 }
 const HEX = /^#[0-9a-fA-F]{6}$/
-let W = 16, H = 15
+// Creatures are drawn at 32 x 30. Older 16 x 15 drawings and codes are doubled on the way in.
+const W = 32, H = 30
 const LETTERS = '.OBHSbtTkwcm'
 const ROLE = { O: 'Outline', B: 'Body', H: 'Highlight', S: 'Shade', b: 'Belly', t: 'Trim', T: 'Trim shade', k: 'Eye', w: 'Glint', c: 'Cheek', m: 'Mouth' }
 
@@ -308,14 +357,14 @@ function checkBreed(r) {
 // ---------- creature state ----------
 const TEMPLATES = {"slicey": {"n": "Slicey", "p": {"O": "#5a2a12", "B": "#ffd84a", "H": "#fff3a8", "S": "#efb02a", "b": "#fff0a0", "t": "#d6452f", "T": "#e0a050", "k": "#3a1a10", "w": "#ffffff", "c": "#ff9a7a", "m": "#8a2a1a"}, "r": ["................", ".OOOOOOOOOOOOOO.", "OTTHTTTTTTTTHTTO", "OSTTTTTTTTTTTTSO", ".OHBBBBBBBBBttO.", "..OBBkwBBkwBtO..", "..OBBkkBBkkBBO..", "..OcBBBmmBBBcO..", "...OBtBBBBbBO...", "...OBttBBSBBO...", "....OBBBSSBO....", ".....OBBSSO.....", "......OBSO......", ".....O.OO.O.....", ".....OO..OO....."]}, "gearbit":{"n":"Gearbit","p":{"O":"#26303a","B":"#9aa7b4","H":"#d5dde5","S":"#6b7785","b":"#12343b","t":"#ff5a5a","T":"#6b7785","k":"#5cf2c8","w":"#ffffff","c":"#ff8fb8","m":"#5cf2c8"},"r":[".......tt.......","........T.......","..OOOOOOOOOOOO..","..OHBBBBBBBBSO..","..OBbbbbbbbbSO..","..OBbkwbbkwbSO..","..OBbkkbbkkbSO..","..OBbbbmmbbbSO..","..OBBBBBBBBBSO..","..OOOOOOOOOOOO..","....OBBBBBBO....","...TOBBttBBOT...","....OBBBBBBO....","....OTO..OTO....","....OOO..OOO...."]},"wispet":{"n":"Wispet","p":{"O":"#4b3f72","B":"#e9e4ff","H":"#ffffff","S":"#b9addf","k":"#2a2140","w":"#ffffff","c":"#ffb3d1","m":"#2a2140"},"r":["................",".....OOOOOO.....","....OHHBBBBO....","...OHBBBBBBBO...","...OBBBBBBBBO...","..OBBkwBBkwBBO..","..OBBkkBBkkBBO..","..OBcBBmmBBcBO..","..OBBBBBBBBBBO..","..OBBBBBBBBBSO..","..OBBBBBBBBSSO..","..OBBBBBBBBSSO..","..OBBBOBBOBBSO..","...OOO.OO.OOO...","................"]},"capling":{"n":"Capling","p":{"O":"#3a1f1a","B":"#f3e2c3","H":"#fff3e0","S":"#cdb894","b":"#fff8ea","t":"#e2463b","T":"#a8322a","k":"#2b1b17","w":"#ffffff","c":"#f6a0a0","m":"#8a2a2a"},"r":["....OOOOOOOO....","..OOttHtttHttOO.",".OttHHtttttHHttO",".OtttttHHttttttO",".OTTTTTTTTTTTTTO","..OOOOOOOOOOOOO.","....OBkwBkwBO...","....OBkkBkkBO...","....OcBBmBBcO...","....ObbbbbbbO...","....OBbbbbbBO...","....OBBBBBBBO...","....OSBBBBBSO...","....OSO...OSO...","....OOO...OOO..."]},"duskwing":{"n":"Duskwing","p":{"O":"#1b1530","B":"#5a4a9c","H":"#8a7bd0","S":"#3d3270","b":"#c9bff2","t":"#2e2550","T":"#7a6ab8","k":"#ffd23f","w":"#ffffff","c":"#ff8fb8","m":"#1b1530"},"r":["................","....O......O....","...OtO....OtO...","...OBBOOOOBBO...","OO.OBBBBBBBBO.OO","OtOOBkwBBkwBOOtO","OttOBkkBBkkBOttO","OTttOBBmmBBOttTO",".OTtOcbbbbcOtTO.","..OTOBbbbbBOTO..","...OOBBBBBBOO...",".....OBBBBO.....",".....OSOOSO.....",".....OO..OO.....","................"]}}
 let pal = { ...TEMPLATES.gearbit.p }
-let px = TEMPLATES.gearbit.r.map(r => r.split(''))
+let px = TEMPLATES.gearbit.r.flatMap(r => { const w = [...r].map(c => c + c).join(''); return [w, w] }).map(r => r.split(''))
 let ink = 'B', tool = 'pen', mirror = false
 
 const gridEl = document.getElementById('grid')
 let cells = []
 function buildGrid() {
   gridEl.innerHTML = ''; cells = []
-  const cell = W === 32 ? 11 : 22
+  const cell = 15
   gridEl.style.gridTemplateColumns = `repeat(${W}, ${cell}px)`
   gridEl.style.gridTemplateRows = `repeat(${H}, ${cell}px)`
   gridEl.setAttribute('aria-label', `Pixel grid, ${W} by ${H}`)
@@ -323,30 +372,11 @@ function buildGrid() {
     const d = document.createElement('div'); d.dataset.x = x; d.dataset.y = y; gridEl.appendChild(d); cells.push(d)
   }
   for (const cv of document.querySelectorAll('.moods canvas, #onbox')) { cv.width = W; cv.height = H }
-  document.getElementById('csize').value = String(W)
-  document.getElementById('eyehint').textContent = W === 32 ? '4 pixels tall' : '2 pixels tall'
 }
 
-// 16 x 15 doubled to 32 x 30, or 32 x 30 shrunk to 16 x 15 (each 2 x 2 square keeps
-// an eye if it has one, else its most common color), as the mod does for the terminal.
+// A 16 x 15 drawing (an older code or a starter) doubled to 32 x 30.
 const doubled = rows => rows.flatMap(r => { const wide = [...r].map(ch => ch + ch).join(''); return [wide, wide] })
-function halved(rows) {
-  const out = []
-  for (let y = 0; y < 15; y++) {
-    let line = ''
-    for (let x = 0; x < 16; x++) {
-      const seen = {}; let empty = 0
-      for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
-        const ch = rows[y * 2 + dy][x * 2 + dx]
-        if (ch === '.') empty++; else seen[ch] = (seen[ch] || 0) + 1
-      }
-      line += seen.w ? 'w' : seen.k ? 'k' : empty > 2 ? '.' : Object.entries(seen).sort((a, b) => b[1] - a[1])[0][0]
-    }
-    out.push(line)
-  }
-  return out
-}
-const fit = rows => rows.length === H ? rows : (H === 30 ? doubled(rows) : halved(rows))
+const fit = rows => rows.length === H ? rows : doubled(rows)
 
 function paintGrid() {
   cells.forEach(d => {
@@ -492,19 +522,11 @@ function refresh() {
   document.getElementById('ccode').textContent = '/companion import ' + ccode()
 }
 function loadBreed(b) {
-  const size = b.r.length === 30 ? 32 : 16
-  if (size !== W) { W = size; H = size === 32 ? 30 : 15; buildGrid() }
-  pal = { ...b.p }; px = b.r.map(r => r.split(''))
+  pal = { ...b.p }; px = fit(b.r).map(r => r.split(''))
   document.getElementById('cname').value = b.n
   buildPalette(); refresh()
 }
 document.getElementById('cname').addEventListener('input', refresh)
-document.getElementById('csize').addEventListener('change', e => {
-  const size = Number(e.target.value); if (size === W) return
-  const rows = px.map(r => r.join(''))
-  W = size; H = size === 32 ? 30 : 15; buildGrid()
-  px = fit(rows).map(r => r.split('')); refresh()
-})
 document.getElementById('template').addEventListener('change', e => {
   const v = e.target.value; if (!v) return
   if (v === 'blank') loadBreed({ n: 'Creature', p: { ...TEMPLATES.gearbit.p }, r: Array(H).fill('.'.repeat(W)) })
@@ -793,6 +815,8 @@ document.getElementById('tab-creature').addEventListener('click', () => selectTa
 document.getElementById('tab-skin').addEventListener('click', () => selectTab('skin'))
 
 buildGrid(); buildPalette(); refresh(); loadSkin(PRESETS.amp)
+;(() => { const cv = document.getElementById('logo'), c = TEMPLATES.slicey, g = cv.getContext('2d')
+  c.r.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = c.p[ch]; g.fillRect(x, y, 1, 1) } })) })()
 if (new URLSearchParams(location.search).get('tab') === 'skin') selectTab('skin')
 if (location.hash.length > 1) openCode(decodeURIComponent(location.hash.slice(1)), document.getElementById('c-err'))
 </script>
