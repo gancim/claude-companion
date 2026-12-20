@@ -1,55 +1,137 @@
 # claude-companion
 
-Skins and a pixel companion for Claude Code. Pick a look, hatch a creature, and it stays with you in every session, reacting to everything Claude does.
+Give Claude Code your own look and a pixel pet that keeps you company while you code.
 
-**Draw your own in the editor: https://gancim.github.io/claude-companion/**
+- **Skins** change the colors, fonts and message bubbles of Claude Code.
+- **Your companion** is a small pixel creature. It sits on the message box, shows up while Claude works, and changes face as things succeed or fail.
+- **Make your own** in the [editor](https://gancim.github.io/claude-companion/), or ask Claude to design one. Share it as a single line.
 
 A community mod, not made by Anthropic.
 
 ## Install
 
-At the prompt of a Claude Code terminal session:
+**Desktop app:** click **+** next to the message box, then **Plugins**. Choose **Add marketplace**, enter `gancim/claude-companion`, then add the **companion** plugin.
+
+**Terminal**, at the Claude Code prompt:
 
 ```
 /plugin install companion --marketplace gancim/claude-companion
 ```
 
-Answer `y` to add the marketplace, then press Enter to install for your user.
+Answer `y` to add the marketplace, then press Enter to install it for your user.
 
-From a shell:
+**From a shell:**
 
 ```bash
 claude plugin install companion --marketplace gancim/claude-companion
 ```
 
-In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `gancim/claude-companion`, then Add plugin.
+Start a new chat after installing. Your companion appears on its own.
 
-## Use it
+## Quick start
 
-- `/skin` lists the skins; `/skin amp97`, `/skin bubblegum` or `/skin deepsea` puts one on; `/skin none` goes back to the stock look.
-- `/companion species pyrlet|brooklet|mossling` picks your creature.
-- `/companion name <name>` names it.
-- `/companion` opens its pane.
-- `/companion create <idea>` and `/skin create <idea>`: Claude designs one for you, like `/companion create a frost dragon with a crystal horn`.
-- `/companion import <code>` and `/skin import <code>` load a creature or skin someone shared.
-- `/companion code` and `/skin code` give you the share code for yours.
+Type these in Claude Code:
 
-Your companion sits on the message box as pixel art, takes over the working indicator, and changes face with its mood: focused while a tool runs, happy when it works, knocked out when it fails. It keeps its name and counts of reads, edits and commands between sessions.
+```
+/companion name Gizmo
+/skin deepsea
+/skin none
+```
 
-Skins show in the desktop and mobile apps. In the terminal the companion is a small text face.
+That names your companion, puts on the Deep Sea skin, then takes it off again.
 
-## Make your own
+## Skins
 
-The easiest way is the [editor](https://gancim.github.io/claude-companion/): draw a 16 x 15 pixel creature or design a skin with a live preview, then copy the one-line import command. Every editor link opens the creature or skin it carries, so you can share the link too.
+Type `/skin` followed by the skin's name:
 
-To add one to the mod itself:
+| Command | What it looks like |
+| --- | --- |
+| `/skin amp97` | Charcoal and LCD green, monospaced text, like a 90s media player |
+| `/skin bubblegum` | Candy pinks and round bubbles, light or dark |
+| `/skin deepsea` | Midnight navy with glowing teal, serif text |
+| `/skin none` | Back to Claude Code's normal look |
 
-- **A skin:** copy an entry in `hooks/skins.ts`, change the colors and the message style, and give it a new `id`.
-- **A creature:** add a species to `types/index.d.ts`, a line with its 4 colors to `SPECIES` in `hooks/creature.ts`, and a head ornament in `ornament()` and in `HEAD` in `hooks/sprite.ts`.
+Type `/skin` by itself to see every skin you have, including the ones you made or imported. Your skin stays on until you change it, in every chat.
 
-Try it with `claude --plugin-dir <your folder>`, then push your fork: anyone can install it with the same line, using your GitHub name and repository.
+## Your companion
 
-Share a screenshot with your install line and #ClaudeSkins or #ClaudeCompanion.
+You start with a Pyrlet. Two more come with the mod:
+
+| Command | Companion |
+| --- | --- |
+| `/companion species pyrlet` | Orange, with a little flame on its head |
+| `/companion species brooklet` | Blue, with a fin |
+| `/companion species mossling` | Green, with a sprouting leaf |
+
+| Command | What it does |
+| --- | --- |
+| `/companion name <name>` | Names it |
+| `/companion` | Shows its name and how many reads, edits and commands it has watched |
+| `/companion reset` | Starts over with a fresh Pyrlet |
+
+Its moods:
+
+- **Focused** while Claude runs a tool
+- **Happy** when the tool works
+- **Knocked out** when the tool fails
+- **Idle** the rest of the time, blinking now and then
+
+It keeps its name, look and counts between chats.
+
+## Make your own and share it
+
+### In the editor
+
+Open **https://gancim.github.io/claude-companion/**. It runs in your browser, with nothing to install.
+
+- **Creature tab:** draw on a 16 × 15 pixel grid. You can start from a built-in creature or a blank grid. Every mood previews as you draw.
+- **Skin tab:** pick colors, a font and bubble corners. A sample chat updates as you go, and a check warns you if text gets hard to read.
+
+When you're done, click **Copy import command** and paste it into Claude Code. It looks like this:
+
+```
+/companion import cc-c1.eyJu…
+```
+
+### With Claude
+
+Describe what you want, and Claude draws it:
+
+```
+/companion create a frost dragon with a crystal horn
+/skin create a sunset over a retro arcade
+```
+
+It goes on right away, and the reply gives you its share line.
+
+### Sharing
+
+| Command | What it does |
+| --- | --- |
+| `/companion code` | Gives the share line for your companion |
+| `/skin code` | Gives the share line for your skin |
+| `/companion import <code>` | Uses a creature someone shared |
+| `/skin import <code>` | Uses a skin someone shared |
+
+Every share code also works as an editor link, so friends can open it and remix it. Post a screenshot with #ClaudeSkins or #ClaudeCompanion.
+
+## Where it shows
+
+| | Desktop app | Terminal |
+| --- | --- | --- |
+| Companion on the message box | Pixel art | Colored half-block pixels, in fullscreen layout, in a terminal with full color |
+| While Claude works | Pixel art and its name | A text face like `(-_-)~` and its name |
+| Skins | Colors, fonts, bubbles and background | Colors only |
+| Commands | All | All |
+
+## Add one to the mod itself
+
+For people who want to change the code:
+
+- **A skin:** copy an entry in `hooks/skins.ts`, change its colors and message style, and give it a new `id`.
+- **A creature:** add its name to `Species` in `types/index.d.ts`, its colors to `SPECIES` in `hooks/creature.ts`, and its head pixels to `HEAD` in `hooks/sprite.ts`.
+
+Try it with `claude --plugin-dir <your folder>`. Then push your fork: anyone can install it with the install line above, using your GitHub name and repository.
 
 ## License
 

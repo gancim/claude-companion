@@ -3,13 +3,6 @@ import type { TestBody } from 'claude-code/testing'
 
 import { checkSkin, encodeBreed, encodeSkin } from './codes'
 
-const PANE = {
-  plugin: 'companion',
-  component: 'Pane',
-  requestId: 'companion',
-  props: { title: 'Companion', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
-} as const
-
 const ROWS = [
   '................',
   '......tTTt......',
@@ -27,7 +20,7 @@ const ROWS = [
   '....OOO..OOO....',
   '................',
 ]
-const FROST = { id: 'frostling', name: 'Frostling', element: 'frost', palette: { O: '#1d3557', B: '#a8dadc', b: '#f1faee', t: '#457b9d', T: '#1d3557', k: '#111111', w: '#ffffff', c: '#ffb4c2', m: '#7a2230' }, rows: ROWS }
+const FROST = { id: 'frostling', name: 'Frostling', palette: { O: '#1d3557', B: '#a8dadc', b: '#f1faee', t: '#457b9d', T: '#1d3557', k: '#111111', w: '#ffffff', c: '#ffb4c2', m: '#7a2230' }, rows: ROWS }
 
 type Args = Parameters<TestBody>
 
@@ -35,7 +28,6 @@ const start = async ($: Args[0], on: Args[1]) => {
   mock.store(on)
   mock.clock(on)
   on('command.register', (_, e) => ({ value: { command: e.name } }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.status', () => ({ value: undefined }) as never)
   on('ui.toast', () => ({ value: undefined }) as never)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -44,17 +36,19 @@ const start = async ($: Args[0], on: Args[1]) => {
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 }
 
-test('tool calls are counted and the pane shows the companion on every surface', async ($, on) => {
+test('tool calls are counted and /companion reports them, with no pane', async ($, on) => {
+  let opened = 0
+  on('ui.open', () => {
+    opened++
+    return { value: { isPlaced: true } }
+  })
   await start($, on)
   for (let i = 0; i < 5; i++) await $.tool.call({ tool: 'Bash', command: 'ls' })
-
-  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
-    const ui = await $.ui.mount({ ...PANE, surface })
-    expect((await ui.find({ type: 'Text', text: /^Pyrlet$/ }))?.text).toBe('Pyrlet')
-    expect((await ui.find({ type: 'Text', text: /Commands/ }))?.text).toContain('Commands 5')
-    expect(await ui.find({ type: 'Text', text: /XP|Lv/ })).toBeUndefined()
-    await ui.unmount()
-  }
+  const got = await $.command.run({ command: 'companion', args: '' } as never)
+  expect(got.text).toContain('Pyrlet')
+  expect(got.text).toContain('Commands 5')
+  expect(got.text).not.toMatch(/XP|Lv/)
+  expect(opened).toBe(0)
 })
 
 test('/companion renames and /skin lists the skins', async ($, on) => {
@@ -62,18 +56,18 @@ test('/companion renames and /skin lists the skins', async ($, on) => {
   const named = await $.command.run({ command: 'companion', args: 'name Sparky' } as never)
   expect(named.text).toContain('Sparky')
   const list = await $.command.run({ command: 'skin', args: '' } as never)
-  expect(list.text).toContain('amp97')
+  expect(list.text).toContain('/skin amp97')
 })
 
 test('a creature code imports, becomes the companion and draws', async ($, on) => {
   await start($, on)
   const got = await $.command.run({ command: 'companion', args: `import ${encodeBreed(FROST)}` } as never)
-  expect(got.text).toContain('Frostling')
+  expect(got.text).toContain('has a new look')
+  expect(got.text).not.toContain('Frostling.')
   expect(got.text).toContain('/companion import cc-c1.')
 
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /frost type/ }))?.text).toContain('Frostling')
-  await ui.unmount()
+  const who = await $.command.run({ command: 'companion', args: '' } as never)
+  expect(who.text).not.toMatch(/ the /)
 
   const beside = await $.ui.mount({
     plugin: 'companion',
@@ -83,6 +77,17 @@ test('a creature code imports, becomes the companion and draws', async ($, on) =
   } as never)
   expect((await beside.findAll({ type: 'Box' })).length).toBeGreaterThan(30)
   await beside.unmount()
+
+  const term = await $.ui.mount({
+    plugin: 'companion',
+    component: 'BesidePrompt',
+    surface: 'terminal',
+    props: { maxColumns: 10, floatRows: 20, floatColumns: 80, isWorking: false, view: {} },
+  } as never)
+  const rows = (await term.findAll({ type: 'Box' })).filter(b => (b as { props: { height?: number } }).props.height === 1)
+  expect(rows.length).toBe(8)
+  expect((await term.find({ type: 'Text', text: /▀/ }))?.text).toContain('▀')
+  await term.unmount()
 })
 
 test('a broken code is refused with a reason', async ($, on) => {
@@ -95,7 +100,7 @@ test('/companion create asks Claude and keeps its creature', async ($, on) => {
   on('model.complete', () => ({ value: { isAnswered: true, text: 'Here you go:\n' + JSON.stringify({ n: 'Frostling', e: 'frost', p: FROST.palette, r: ROWS }), usage: {}, model: 'sonnet' } }) as never)
   await start($, on)
   const got = await $.command.run({ command: 'companion', args: 'create a frost dragon' } as never)
-  expect(got.text).toContain('Frostling')
+  expect(got.text).toContain('has a new look')
 })
 
 test('the working indicator shows the companion', async ($, on) => {

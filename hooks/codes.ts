@@ -69,11 +69,11 @@ export const checkBreed = (raw: unknown): Breed | string => {
   if (palette.B === undefined) return 'the creature needs a body color (B)'
   let id = slug(name)
   if (isSpecies(id)) id = `${id}-2`
-  return { id, name, element: text(r.e ?? r.element, 16, 'mystery'), palette, rows: clean }
+  return { id, name, palette, rows: clean }
 }
 
 export const encodeBreed = (b: Breed) =>
-  CREATURE_PREFIX + toBase64Url(JSON.stringify({ n: b.name, e: b.element, p: b.palette, r: b.rows }))
+  CREATURE_PREFIX + toBase64Url(JSON.stringify({ n: b.name, p: b.palette, r: b.rows }))
 
 const FONTS = ['sans', 'serif', 'mono', 'cursive'] as const
 
@@ -136,12 +136,12 @@ export const decode = (code: string): { kind: 'creature'; value: Breed } | { kin
 export const CREATURE_PROMPT = (idea: string) => `Design a small pixel-art companion creature for a coding app, from this idea: ${idea}
 
 Reply with JSON only, no prose, in this shape:
-{"n": "<name, one word, max 16 letters>", "e": "<its type, one word>", "p": {<letter>: "<#rrggbb>"}, "r": [<15 strings of exactly 16 characters>]}
+{"n": "<name, one word, max 16 letters>", "p": {<letter>: "<#rrggbb>"}, "r": [<15 strings of exactly 16 characters>]}
 
 The drawing is 16 pixels wide and 15 tall. Each character is one pixel:
 . empty, O outline, B body, H highlight, S shade, b belly, t trim (horns, flames, fins, ears), T trim shade, k eyes and mouth (near black), w eye glint (white), c cheek, m mouth inside.
 Give a color in "p" for every letter you use except ".". Use B for most of the body.
-Draw a cute, chunky creature facing forward: a dark O outline all around, two eyes made of k with a w glint on top (each eye 2 pixels tall), a small mouth, feet at the bottom rows, and something on its head in t and T that shows its type. Keep it centered.`
+Draw a cute, chunky creature facing forward: a dark O outline all around, two eyes made of k with a w glint on top (each eye 2 pixels tall), a small mouth, feet at the bottom rows, and something on its head in t and T that fits the idea. Keep it centered.`
 
 export const SKIN_PROMPT = (idea: string) => `Design a color theme for a coding chat app, from this idea: ${idea}
 

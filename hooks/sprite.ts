@@ -113,14 +113,12 @@ export const builtinPalette = (species: Species): Record<string, string> => {
 export const builtinBreed = (species: Species): Breed => ({
   id: species,
   name: SPECIES[species].label,
-  element: SPECIES[species].element,
   palette: builtinPalette(species),
   rows: builtinRows(species, { mood: 'idle', blink: false }),
 })
 
 export type Look = {
   name: string
-  element: string
   main: string
   palette: Record<string, string>
   rows: (pose: Pose) => string[]
@@ -132,7 +130,6 @@ export const lookFor = (species: string, breeds: Record<string, Breed>): Look =>
   if (custom !== undefined) {
     return {
       name: custom.name,
-      element: custom.element,
       main: custom.palette.B ?? '#888888',
       palette: custom.palette,
       rows: pose => posedRows(custom.rows, pose),
@@ -142,7 +139,6 @@ export const lookFor = (species: string, breeds: Record<string, Breed>): Look =>
   const sp: Species = isSpecies(species) ? species : 'pyrlet'
   return {
     name: SPECIES[sp].label,
-    element: SPECIES[sp].element,
     main: SPECIES[sp].body,
     palette: builtinPalette(sp),
     rows: pose => builtinRows(sp, pose),
@@ -172,6 +168,41 @@ export const spriteRuns = (look: Look, pose: Pose): Run[] => {
     }
   })
   return out
+}
+
+// The terminal draws two pixels per character cell: the upper with ▀ in the text color,
+// the lower in the cell's background. Runs of the same pair share one piece of text.
+export type Half = { text: string; color?: string; bg?: string }
+export const HALF_ROWS = Math.ceil(GRID_H / 2)
+
+export const halfBlocks = (look: Look, pose: Pose): Half[][] => {
+  const rows = look.rows(pose)
+  const at = (x: number, y: number) => {
+    const ch = rows[y]?.[x]
+    return ch === undefined || ch === '.' ? undefined : look.palette[ch]
+  }
+  const lines: Half[][] = []
+  for (let y = 0; y < GRID_H; y += 2) {
+    const line: Half[] = []
+    for (let x = 0; x < GRID_W; x++) {
+      const top = at(x, y)
+      const bottom = at(x, y + 1)
+      const cell: Half =
+        top === undefined && bottom === undefined
+          ? { text: ' ' }
+          : top === undefined
+            ? { text: '▄', color: bottom }
+            : { text: '▀', color: top, bg: bottom }
+      const last = line[line.length - 1]
+      if (last !== undefined && last.color === cell.color && last.bg === cell.bg && last.text[0] === cell.text) {
+        last.text += cell.text
+      } else {
+        line.push(cell)
+      }
+    }
+    lines.push(line)
+  }
+  return lines
 }
 
 // The same pixels as an SVG, for the pane on surfaces that draw one.

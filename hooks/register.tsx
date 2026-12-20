@@ -13,12 +13,11 @@ import {
   encodeSkin,
   extractJson,
 } from './codes'
-import { SPECIES, creatureAscii, creatureSvg, isSpecies } from './creature'
+import { SPECIES, isSpecies } from './creature'
 import { SKINS, buildSkin, findSkin } from './skins'
 import type { Skin } from './skins'
-import { FACE_GLYPH, PX, PY, SPRITE_COLS, SPRITE_ROWS, builtinBreed, lookFor, pixelSvg, spriteRuns } from './sprite'
+import { FACE_GLYPH, GRID_W, HALF_ROWS, PX, PY, SPRITE_COLS, SPRITE_ROWS, builtinBreed, halfBlocks, lookFor, pixelSvg, spriteRuns } from './sprite'
 
-const PANE = 'companion'
 const FRESH: Pet = { name: 'Pyrlet', species: 'pyrlet', stats: { reads: 0, edits: 0, commands: 0, other: 0 } }
 
 const pet = atom({ plugin: 'companion', key: 'pet' } as const, FRESH, { shape: 'pet-2' })
@@ -70,8 +69,7 @@ const currentLook = async ($: EngineInterface) => lookFor((await read($, pet)).s
 
 const showStatus = async ($: EngineInterface) => {
   const p = await read($, pet)
-  const look = await currentLook($)
-  $.ui.status(`${look.name} "${p.name}"`)
+  $.ui.status(p.name)
 }
 
 // Custom skins by exact id first, then the built-in ones.
@@ -115,7 +113,7 @@ const addBreed = async ($: EngineInterface, b: Breed) => {
   const p = await savePet($, p => ({ ...p, species: b.id }))
   await showStatus($)
   await setMood($, 'happy', 4000)
-  return `${p.name} is now a ${b.name} (${b.element} type).\nShare it: /companion import ${encodeBreed(b)}`
+  return `${p.name} has a new look.\nShare it: /companion import ${encodeBreed(b)}`
 }
 
 const addSkin = async ($: EngineInterface, def: SkinDef) => {
@@ -193,7 +191,8 @@ export const register: Register = on => {
     }
     ticker?.cancel()
     ticker = $.clock.every(450, () => void beat($))
-    void $.ui.open({ id: PANE, title: 'Companion' })
+    // Earlier versions opened a side pane; close it if one is still around.
+    void Promise.resolve($.ui.close({ id: 'companion' })).catch(() => undefined)
 
     return next(e)
   })
@@ -207,7 +206,12 @@ export const register: Register = on => {
       const cur = (await read($, live)).skin
       const list = [...SKINS.map(s => ({ id: s.id, blurb: s.blurb })), ...custom.map(s => ({ id: s.id, blurb: `custom ${s.mode}` }))]
       return {
-        text: `Skins: ${list.map(s => `${s.id}${s.id === cur ? ' (on)' : ''}: ${s.blurb}`).join(' · ')} · none.\nMake your own: /skin create <idea>, or ${EDITOR_URL}`,
+        text: [
+          'Type one of these to put a skin on:',
+          ...list.map(s => `  /skin ${s.id}${s.id === cur ? '  (on now)' : ''}  ${s.blurb}`),
+          `  /skin none${cur === 'none' ? '  (on now)' : ''}  Claude Code's normal look`,
+          `Make your own: /skin create <idea>, or ${EDITOR_URL}`,
+        ].join('\n'),
       }
     }
     if (verb === 'import') {
@@ -253,7 +257,7 @@ export const register: Register = on => {
       const before = await currentLook($)
       const p = await savePet($, p => ({ ...p, species: id, name: p.name === before.name ? lookFor(id, all).name : p.name }))
       await showStatus($)
-      return { text: `${p.name} is now a ${lookFor(id, all).name}.` }
+      return { text: `${p.name} has a new look.` }
     }
     if (verb === 'import') {
       const got = decode(value)
@@ -284,12 +288,13 @@ export const register: Register = on => {
     if (verb === 'reset') {
       await savePet($, () => FRESH)
       await showStatus($)
-      return { text: 'Companion reset to a fresh Pyrlet.' }
+      return { text: 'Companion reset.' }
     }
-    await $.ui.open({ id: PANE, title: 'Companion' })
     const p = await read($, pet)
-    const look = await currentLook($)
-    return { text: `${p.name} the ${look.name} (${look.element} type).` }
+    const { reads, edits, commands, other } = p.stats
+    return {
+      text: `${p.name}. Reads ${reads} · Edits ${edits} · Commands ${commands} · Other ${other}.`,
+    }
   })
 
   // The companion only watches: a failure of its own never touches the tool call.
@@ -311,14 +316,35 @@ export const register: Register = on => {
 
   // The companion sits on the top edge of the message box, like the app's own mascot.
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
-    if (e.props.floatRows < SPRITE_ROWS + 1 || e.props.floatColumns < SPRITE_COLS + 6) {
-      return next(e)
-    }
-    const { Box } = $.ui.resolve(e)
+    const { Box, Text } = $.ui.resolve(e)
     const look = await currentLook($)
     const { mood } = await read($, live)
     const { bob, blink } = await read($, frame)
     const shown = e.props.isWorking && mood === 'idle' ? 'working' : mood
+
+    // The terminal has whole character cells: half blocks, two pixels to a cell.
+    if (e.surface === 'terminal') {
+      if (e.props.floatRows < HALF_ROWS || e.props.floatColumns < GRID_W + 4) return next(e)
+      return (
+        <Box width={0} height={0}>
+          <Box position="absolute" anchor="above" bottom={0} right={2} width={GRID_W} height={HALF_ROWS} flexDirection="column">
+            {halfBlocks(look, { mood: shown, blink }).map((line, y) => (
+              <Box key={`row-${y}`} flexDirection="row" height={1}>
+                {line.map((piece, i) => (
+                  <Text key={`px-${y}-${i}`} color={piece.color} backgroundColor={piece.bg}>
+                    {piece.text}
+                  </Text>
+                ))}
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      )
+    }
+
+    if (e.props.floatRows < SPRITE_ROWS + 1 || e.props.floatColumns < SPRITE_COLS + 6) {
+      return next(e)
+    }
     const lift = bob ? PY : 0
 
     return (
@@ -376,54 +402,6 @@ export const register: Register = on => {
           {FACE_GLYPH[shown]}
         </Text>
         {words}
-      </Box>
-    )
-  })
-
-  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const els = $.ui.resolve(e)
-    const { Box, Text, Button } = els
-    const p = await read($, pet)
-    const look = await currentLook($)
-    const { mood, skin } = await read($, live)
-    const { blink } = await read($, frame)
-    const custom = await read($, skins)
-    const source = look.builtin !== undefined ? creatureSvg(look.builtin, mood) : pixelSvg(look, { mood, blink })
-    const art =
-      'Svg' in els ? (
-        <els.Svg source={source} alt={`${p.name}, a ${look.element} creature, looking ${mood}`} width={180} isInteractive />
-      ) : (
-        <Text bold>{creatureAscii(mood)}</Text>
-      )
-    const all = [...SKINS.map(s => ({ id: s.id, label: s.label })), ...custom.map(s => ({ id: s.id, label: s.label }))]
-
-    return (
-      <Box flexDirection="column" gap={1}>
-        <Box flexDirection="column" alignItems="center">
-          {art}
-          <Text bold>{p.name}</Text>
-          <Text dimColor>
-            {look.name} · {look.element} type · {mood}
-          </Text>
-        </Box>
-        <Box flexDirection="column">
-          <Text>Reads {p.stats.reads} · Edits {p.stats.edits}</Text>
-          <Text>Commands {p.stats.commands} · Other {p.stats.other}</Text>
-        </Box>
-        <Box flexDirection="column">
-          <Text dimColor>Skin</Text>
-          <Box flexDirection="row" gap={1} flexWrap="wrap">
-            {all.map(s => (
-              <Button key={`skin-${s.id}`} onPress={() => void applySkin($, s.id)}>
-                {s.id === skin ? `[${s.label}]` : s.label}
-              </Button>
-            ))}
-            <Button key="skin-none" onPress={() => void applySkin($, 'none')}>
-              {skin === 'none' ? '[Stock]' : 'Stock'}
-            </Button>
-          </Box>
-        </Box>
-        <Text dimColor>Make your own: /companion create, /skin create, or the editor</Text>
       </Box>
     )
   })

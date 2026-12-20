@@ -142,7 +142,6 @@
         <h2>Name and share</h2>
         <div class="grid2">
           <div><label for="cname">Name</label><input type="text" id="cname" maxlength="16" value="Pyrlet"></div>
-          <div><label for="ctype">Type</label><input type="text" id="ctype" maxlength="16" value="ember"></div>
         </div>
         <div class="code" id="ccode"></div>
         <div class="row">
@@ -266,11 +265,11 @@ function checkBreed(r) {
     if (pal[ch]) p[ch] = pal[ch].toLowerCase()
   }
   if (!p.B) return 'the creature needs a body color (B)'
-  return { n: name, e: String(r.e ?? r.element ?? 'mystery').trim().slice(0, 16), p, r: rows }
+  return { n: name, p, r: rows }
 }
 
 // ---------- creature state ----------
-const TEMPLATES = {"pyrlet":{"n":"Pyrlet","e":"ember","p":{"O":"#6c371a","B":"#f07a3a","H":"#f6af89","S":"#c0622e","b":"#ffd08a","t":"#ffcf3f","T":"#bf9b2f","k":"#1b1b1b","w":"#ffffff","c":"#ff8a9a","m":"#7a2230"},"r":[".......tt.......","......tTt.......","......tTTt......","....OOOttOOO....","...OHHBBBBBBO...","..OHBBBBBBBBSO..","..OBBkwBBkwBSO..","..OBBkkBBkkBSO..","..OcBBBmmBBcSO..","..OBBbbbbbbBSO..","...OBbbbbbbSO...","...OBBbbbbBSO...","....OSSSSSSO....","...OBBO..OBBO...","...OOOO..OOOO..."]},"brooklet":{"n":"Brooklet","e":"tide","p":{"O":"#1c4665","B":"#3f9be0","H":"#8cc3ec","S":"#327cb3","b":"#bfe6ff","t":"#7ff0ff","T":"#5fb4bf","k":"#1b1b1b","w":"#ffffff","c":"#ff8a9a","m":"#7a2230"},"r":["........t.......",".......tTt......","......tTTTt.....","....OOOttOOO....","...OHHBBBBBBO...","..OHBBBBBBBBSO..","..OBBkwBBkwBSO..","..OBBkkBBkkBSO..","..OcBBBmmBBcSO..","..OBBbbbbbbBSO..","...OBbbbbbbSO...","...OBBbbbbBSO...","....OSSSSSSO....","...OBBO..OBBO...","...OOOO..OOOO..."]},"mossling":{"n":"Mossling","e":"leaf","p":{"O":"#295329","B":"#5cb85c","H":"#9dd49d","S":"#4a934a","b":"#d9f5b0","t":"#4caf50","T":"#39833c","k":"#1b1b1b","w":"#ffffff","c":"#ff8a9a","m":"#7a2230"},"r":[".........tt.....",".......ttTt.....","......tTt.......","....OOOttOOO....","...OHHBBBBBBO...","..OHBBBBBBBBSO..","..OBBkwBBkwBSO..","..OBBkkBBkkBSO..","..OcBBBmmBBcSO..","..OBBbbbbbbBSO..","...OBbbbbbbSO...","...OBBbbbbBSO...","....OSSSSSSO....","...OBBO..OBBO...","...OOOO..OOOO..."]}}
+const TEMPLATES = {"pyrlet":{"n":"Pyrlet","p":{"O":"#6c371a","B":"#f07a3a","H":"#f6af89","S":"#c0622e","b":"#ffd08a","t":"#ffcf3f","T":"#bf9b2f","k":"#1b1b1b","w":"#ffffff","c":"#ff8a9a","m":"#7a2230"},"r":[".......tt.......","......tTt.......","......tTTt......","....OOOttOOO....","...OHHBBBBBBO...","..OHBBBBBBBBSO..","..OBBkwBBkwBSO..","..OBBkkBBkkBSO..","..OcBBBmmBBcSO..","..OBBbbbbbbBSO..","...OBbbbbbbSO...","...OBBbbbbBSO...","....OSSSSSSO....","...OBBO..OBBO...","...OOOO..OOOO..."]},"brooklet":{"n":"Brooklet","p":{"O":"#1c4665","B":"#3f9be0","H":"#8cc3ec","S":"#327cb3","b":"#bfe6ff","t":"#7ff0ff","T":"#5fb4bf","k":"#1b1b1b","w":"#ffffff","c":"#ff8a9a","m":"#7a2230"},"r":["........t.......",".......tTt......","......tTTTt.....","....OOOttOOO....","...OHHBBBBBBO...","..OHBBBBBBBBSO..","..OBBkwBBkwBSO..","..OBBkkBBkkBSO..","..OcBBBmmBBcSO..","..OBBbbbbbbBSO..","...OBbbbbbbSO...","...OBBbbbbBSO...","....OSSSSSSO....","...OBBO..OBBO...","...OOOO..OOOO..."]},"mossling":{"n":"Mossling","p":{"O":"#295329","B":"#5cb85c","H":"#9dd49d","S":"#4a934a","b":"#d9f5b0","t":"#4caf50","T":"#39833c","k":"#1b1b1b","w":"#ffffff","c":"#ff8a9a","m":"#7a2230"},"r":[".........tt.....",".......ttTt.....","......tTt.......","....OOOttOOO....","...OHHBBBBBBO...","..OHBBBBBBBBSO..","..OBBkwBBkwBSO..","..OBBkkBBkkBSO..","..OcBBBmmBBcSO..","..OBBbbbbbbBSO..","...OBbbbbbbSO...","...OBBbbbbBSO...","....OSSSSSSO....","...OBBO..OBBO...","...OOOO..OOOO..."]}}
 let pal = { ...TEMPLATES.pyrlet.p }
 let px = TEMPLATES.pyrlet.r.map(r => r.split(''))
 let ink = 'B', tool = 'pen', mirror = false
@@ -370,7 +369,7 @@ let blinkTick = 0
 setInterval(() => { blinkTick++; draw(moodCanvases.idle, posed(px, 'idle', blinkTick % 8 === 0)) }, 450)
 
 function breed() {
-  return { n: document.getElementById('cname').value.trim() || 'Creature', e: document.getElementById('ctype').value.trim() || 'mystery', p: { ...pal }, r: px.map(r => r.join('')) }
+  return { n: document.getElementById('cname').value.trim() || 'Creature', p: { ...pal }, r: px.map(r => r.join('')) }
 }
 function ccode() { return CREATURE_PREFIX + toB64(JSON.stringify(breed())) }
 function refresh() {
@@ -381,14 +380,13 @@ function refresh() {
 }
 function loadBreed(b) {
   pal = { ...b.p }; px = b.r.map(r => r.split(''))
-  document.getElementById('cname').value = b.n; document.getElementById('ctype').value = b.e
+  document.getElementById('cname').value = b.n
   buildPalette(); refresh()
 }
 document.getElementById('cname').addEventListener('input', refresh)
-document.getElementById('ctype').addEventListener('input', refresh)
 document.getElementById('template').addEventListener('change', e => {
   const v = e.target.value; if (!v) return
-  if (v === 'blank') loadBreed({ n: 'Creature', e: 'mystery', p: { ...TEMPLATES.pyrlet.p }, r: Array(H).fill('.'.repeat(W)) })
+  if (v === 'blank') loadBreed({ n: 'Creature', p: { ...TEMPLATES.pyrlet.p }, r: Array(H).fill('.'.repeat(W)) })
   else loadBreed(TEMPLATES[v])
   e.target.value = ''
 })
@@ -425,12 +423,12 @@ document.getElementById('cload').addEventListener('click', () => openCode(docume
 const CREATURE_PROMPT = idea => `Design a small pixel-art companion creature for a coding app, from this idea: ${idea}
 
 Reply with JSON only, no prose, in this shape:
-{"n": "<name, one word, max 16 letters>", "e": "<its type, one word>", "p": {<letter>: "<#rrggbb>"}, "r": [<15 strings of exactly 16 characters>]}
+{"n": "<name, one word, max 16 letters>", "p": {<letter>: "<#rrggbb>"}, "r": [<15 strings of exactly 16 characters>]}
 
 The drawing is 16 pixels wide and 15 tall. Each character is one pixel:
 . empty, O outline, B body, H highlight, S shade, b belly, t trim (horns, flames, fins, ears), T trim shade, k eyes and mouth (near black), w eye glint (white), c cheek, m mouth inside.
 Give a color in "p" for every letter you use except ".". Use B for most of the body.
-Draw a cute, chunky creature facing forward: a dark O outline all around, two eyes made of k with a w glint on top (each eye 2 pixels tall), a small mouth, feet at the bottom rows, and something on its head in t and T that shows its type. Keep it centered.`
+Draw a cute, chunky creature facing forward: a dark O outline all around, two eyes made of k with a w glint on top (each eye 2 pixels tall), a small mouth, feet at the bottom rows, and something on its head in t and T that fits the idea. Keep it centered.`
 const SKIN_PROMPT = idea => `Design a color theme for a coding chat app, from this idea: ${idea}
 
 Reply with JSON only, no prose, in this shape:

@@ -15,7 +15,6 @@ export type Frame = { bob: boolean; blink: boolean }
 export type Breed = {
   id: string
   name: string
-  element: string
   palette: Record<string, string>
   rows: string[]
 }
