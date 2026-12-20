@@ -199,3 +199,23 @@ test('a pasted import line is caught and imported, not sent to Claude', async ($
   const plain = await $.prompt.submit({ text: 'please import this later' } as never)
   expect((plain as { drop?: string }).drop).toBeUndefined()
 })
+
+test('the companion hops in the working indicator while Claude thinks', async ($, on) => {
+  await start($, on)
+  const svgTop = async (mode: string) => {
+    const spin = await $.ui.mount({
+      plugin: 'companion',
+      component: 'Spinner',
+      surface: 'desktop',
+      props: { word: 'Thinking', message: null, suffix: '…', mode },
+    } as never)
+    const svg = (await spin.find({ type: 'Svg' })) as { props: { source: string; height: number } } | undefined
+    await spin.unmount()
+    return { height: svg?.props.height, source: svg?.props.source ?? '' }
+  }
+  const thinking = await svgTop('thinking')
+  expect(thinking.height).toBe(34)
+  expect(thinking.source).toContain('viewBox="0 0 32 34"')
+  const still = await svgTop('tool-use')
+  expect(still.height).toBe(34)
+})

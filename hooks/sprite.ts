@@ -308,14 +308,19 @@ export const spriteImage = (look: Look, pose: Pose, lift = false) => {
 }
 
 // The same pixels as an SVG, for the pane on surfaces that draw one.
-export const pixelSvg = (look: Look, pose: Pose, scale = 10) => {
+// `room` adds empty space above the creature, and `lift` raises it into that space:
+// a hop that never changes the picture's size.
+export const pixelSvg = (look: Look, pose: Pose, scale = 10, room = 0, lift = 0) => {
+  const top = room - Math.min(lift, room)
   const rects = spriteRuns(look, pose)
     .map(r => {
       const c = scale / r.detail
-      return `<rect x="${r.x * c}" y="${r.y * c}" width="${r.width * c}" height="${c}" fill="${r.color}"/>`
+      return `<rect x="${r.x * c}" y="${r.y * c + top}" width="${r.width * c}" height="${c}" fill="${r.color}"/>`
     })
     .join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GRID_W * scale} ${GRID_H * scale}" width="${GRID_W * scale}" height="${GRID_H * scale}" shape-rendering="crispEdges">${rects}</svg>`
+  const w = GRID_W * scale
+  const h = GRID_H * scale + room
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" shape-rendering="crispEdges">${rects}</svg>`
 }
 
 export const FACE_GLYPH: Record<Mood, string> = { idle: '(o.o)', working: '(-_-)~', happy: '(^o^)*', hurt: '(x_x)' }

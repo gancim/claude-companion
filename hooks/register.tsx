@@ -27,6 +27,9 @@ const breeds = atom({ plugin: 'companion', key: 'breeds' } as const, {} as Recor
 const skins = atom({ plugin: 'companion', key: 'skins' } as const, [] as SkinDef[], { shape: 'skins-1' })
 const term = atom({ plugin: 'companion', key: 'term' } as const, 'blocks' as TermArt, { shape: 'term-1' })
 
+// How high the companion hops in the working indicator, in screen pixels.
+const HOP = 4
+
 const KIND: Record<string, keyof Pet['stats']> = {
   Read: 'reads', Grep: 'reads', Glob: 'reads',
   Edit: 'edits', Write: 'edits', NotebookEdit: 'edits',
@@ -424,8 +427,10 @@ export const register: Register = on => {
     const p = await read($, pet)
     const look = await currentLook($)
     const { mood } = await read($, live)
-    const { blink } = await read($, frame)
+    const { blink, bob } = await read($, frame)
     const shown = mood === 'idle' ? 'working' : mood
+    // While Claude thinks, the companion hops on every other beat.
+    const hop = e.props.mode === 'thinking' && bob ? HOP : 0
     const doing = e.props.message ?? e.props.word
     const words = (
       <Text dimColor>
@@ -439,10 +444,10 @@ export const register: Register = on => {
       return (
         <Box flexDirection="row" gap={1} alignItems="center">
           <els.Svg
-            source={pixelSvg(look, { mood: shown, blink: blink && shown === 'working' }, 2)}
+            source={pixelSvg(look, { mood: shown, blink: blink && shown === 'working' }, 2, HOP, hop)}
             alt={`${p.name}, ${shown}`}
             width={32}
-            height={30}
+            height={30 + HOP}
           />
           {words}
         </Box>
