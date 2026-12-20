@@ -1,0 +1,7 @@
+{
+  "name": "companion",
+  "version": "0.1.0",
+  "description": "Winamp-style skins and a personal companion creature that grows as you code",
+  "types": "./types/index.d.ts",
+  "license": "MIT"
+}

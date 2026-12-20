@@ -1,0 +1,5 @@
+{
+  "name": "claude-companion",
+  "owner": { "name": "gancim" },
+  "plugins": [{ "name": "companion", "source": "./" }]
+}
