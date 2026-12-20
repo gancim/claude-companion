@@ -9,535 +9,328 @@
   // Old share links pointed here: send them on to the editor, code and all.
   if (location.hash.startsWith('#cc-')) location.replace('editor/' + location.hash)
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Sometype+Mono:wght@400..700&display=swap">
 <style>
-  :root {
-    --bg: #0d0e13; --bg2: #13151c; --panel: #181b24; --line: #2a2e3b; --text: #eef0f6; --muted: #9aa1b4;
-    --pink: #ff6fb1; --mint: #5ff2c4; --gold: #ffc247; --violet: #a98bff;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: hidden; }
-  a { color: inherit; }
-  canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; }
-  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
-  /* background: a faint pixel grid and two soft glows */
-  body::before { content: ''; position: fixed; inset: 0; z-index: -2; background:
-    radial-gradient(600px 400px at 85% -5%, #ff6fb122, transparent 70%),
-    radial-gradient(700px 500px at -10% 30%, #5ff2c41a, transparent 70%),
-    linear-gradient(#ffffff06 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, #ffffff06 1px, transparent 1px) 0 0 / 24px 24px; }
-
-  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); background: #0d0e13cc; border-bottom: 1px solid #ffffff0d; }
-  nav .wrap { display: flex; align-items: center; gap: 22px; height: 60px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; letter-spacing: .2px; }
-  .brand canvas { width: 28px; height: 26px; }
-  nav .links { display: flex; gap: 18px; margin-left: auto; font-size: 14px; }
-  nav .links a { color: var(--muted); text-decoration: none; }
-  nav .links a:hover { color: var(--text); }
-  @media (max-width: 860px) { nav .links a.opt { display: none; } }
-  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 12px; font-weight: 650; text-decoration: none; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; font-size: 15px; transition: transform .12s, border-color .12s; }
-  .btn:hover { transform: translateY(-1px); border-color: #4a5065; }
-  .btn.hot { background: linear-gradient(135deg, var(--pink), var(--violet)); border: 0; color: #160b18; box-shadow: 0 8px 30px #ff6fb140; }
-  .btn.small { padding: 7px 12px; font-size: 13px; border-radius: 9px; }
-
-  /* hero */
-  .hero { padding: 72px 0 40px; display: grid; grid-template-columns: 1.02fr 1fr; gap: 48px; align-items: center; }
-  @media (max-width: 960px) { .hero { grid-template-columns: 1fr; padding-top: 40px; } }
-  .eyebrow { display: inline-flex; gap: 8px; align-items: center; font: 600 12px/1 var(--mono); letter-spacing: 1.5px; text-transform: uppercase; color: var(--mint); background: #5ff2c414; border: 1px solid #5ff2c433; padding: 7px 10px; border-radius: 999px; }
-  h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.02; margin: 18px 0 18px; letter-spacing: -1.5px; }
-  h1 .grad { background: linear-gradient(90deg, var(--pink), var(--gold) 50%, var(--mint)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .lede { font-size: 19px; color: #c5cad8; max-width: 540px; margin: 0 0 28px; }
-  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
-  .fine { color: var(--muted); font-size: 13px; margin-top: 16px; }
-
-  /* the mock app window, restyled by each skin */
-  .app { --s0: #1b1c20; --s1: #24262c; --s2: #2c2f36; --tp: #ecedf0; --tm: #9da1aa; --accent: #d97757; --ub: #2c2f36; --ubd: #3a3d45; --ab: transparent; --font: system-ui, sans-serif; --rad: 12px;
-    position: relative; border-radius: 16px; overflow: hidden; background: var(--s0); border: 1px solid #ffffff14; box-shadow: 0 30px 80px #0009, 0 0 0 1px #0006; color: var(--tp); font-family: var(--font); transition: background .5s, color .5s; }
-  .app .scene { position: absolute; inset: 0; opacity: 0; transition: opacity .6s; }
-  .app .scene svg { width: 100%; height: 100%; display: block; }
-  .app .scene.on { opacity: 1; }
-  .app .bar { position: relative; display: flex; align-items: center; gap: 7px; padding: 12px 14px; background: color-mix(in srgb, var(--s1) 85%, transparent); border-bottom: 1px solid #ffffff10; font: 12px var(--mono); color: var(--tm); }
-  .app .bar i { width: 11px; height: 11px; border-radius: 50%; background: #ffffff22; }
-  .app .bar b { margin-left: 8px; font-weight: 500; }
-  .app .chat { position: relative; padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 12px; min-height: 270px; }
-  .msg { max-width: 82%; padding: 12px 14px; border-radius: var(--rad); font-size: 14px; line-height: 1.5; transition: all .5s; }
-  .msg.user { align-self: flex-end; background: var(--ub); border: 1px solid var(--ubd); }
-  .msg.bot { background: var(--ab); }
-  .msg code { font-family: var(--mono); font-size: 12.5px; color: var(--accent); }
-  .tool { font: 12.5px var(--mono); color: var(--tm); padding-left: 4px; }
-  .spin { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--tm); padding: 2px 4px; min-height: 26px; }
-  .spin canvas { width: 22px; height: 21px; }
-  .app .prompt { position: relative; margin: 14px 20px 20px; border-radius: 14px; background: var(--s2); border: 1px solid #ffffff14; padding: 15px 16px; color: var(--tm); font-size: 14px; }
-  .app .prompt canvas { position: absolute; right: 18px; bottom: calc(100% - 4px); width: 51px; height: 48px; transition: transform .2s steps(1); }
-  .skinpick { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
-  .chip { font: 600 13px system-ui, sans-serif; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; }
-  .chip[aria-pressed="true"] { color: #160b18; background: var(--gold); border-color: var(--gold); }
-
-  /* parade */
-  .parade { display: flex; justify-content: center; gap: clamp(14px, 4vw, 44px); padding: 26px 0 8px; flex-wrap: wrap; }
-  .parade figure { margin: 0; text-align: center; }
-  .parade canvas { width: 72px; height: 68px; display: block; transition: transform .15s steps(1); }
-  .parade figcaption { font: 12px var(--mono); color: var(--muted); margin-top: 6px; }
-
-  section { padding: 84px 0; }
-  .kicker { font: 600 12px var(--mono); letter-spacing: 1.6px; text-transform: uppercase; color: var(--pink); }
-  h2 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -.8px; margin: 10px 0 14px; }
-  .sub { color: #c5cad8; font-size: 18px; max-width: 640px; margin: 0 0 34px; }
-
-  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: s; }
-  @media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }
-  .card { background: linear-gradient(180deg, #1b1e28, #15171f); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
-  .steps .card::before { counter-increment: s; content: counter(s); display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font: 700 16px var(--mono); background: #ff6fb11f; color: var(--pink); margin-bottom: 14px; }
-  .card h3 { margin: 0 0 8px; font-size: 19px; }
-  .card p { margin: 0; color: var(--muted); }
-  code.cmd, .cmdline code { font-family: var(--mono); font-size: 13.5px; background: #0b0c10; border: 1px solid var(--line); border-radius: 8px; padding: 2px 7px; color: var(--mint); white-space: nowrap; }
-
-  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
-  @media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
-  .table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  .table td { padding: 11px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .table td:first-child { white-space: nowrap; width: 1%; padding-right: 18px; }
-
-  /* companions */
-  .zoo { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
-  .pet { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 8px 10px; text-align: center; cursor: pointer; color: var(--text); font: inherit; }
-  .pet canvas { width: 64px; height: 60px; }
-  .pet span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
-  .pet[aria-pressed="true"] { border-color: var(--mint); box-shadow: 0 0 0 3px #5ff2c41f; }
-  .stage { background: radial-gradient(circle at 50% 40%, #23283a, #14161e 70%); border: 1px solid var(--line); border-radius: 22px; padding: 28px; text-align: center; }
-  .stage .big { width: 208px; height: 195px; transition: transform .15s steps(1); }
-  .moods { display: flex; justify-content: center; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
-  .moodline { color: var(--muted); margin: 14px 0 0; min-height: 26px; }
-
-  /* terminal */
-  .term { background: #0a0b0e; border: 1px solid #262a35; border-radius: 14px; overflow: hidden; font: 14px/1 var(--mono); box-shadow: 0 20px 60px #0008; }
-  .term .bar { display: flex; gap: 7px; padding: 11px 13px; background: #15171d; }
-  .term .bar i { width: 11px; height: 11px; border-radius: 50%; background: #ffffff22; }
-  .term .body { padding: 16px 18px 14px; position: relative; min-height: 260px; }
-  .term .l { white-space: pre; height: 17px; line-height: 17px; color: #c8ccd6; }
-  .term .d { color: #7d8392; }
-  .term .sprite { position: absolute; right: 26px; bottom: 76px; }
-  .term .sprite .l { height: 17px; }
-  .term .sprite canvas { width: 72px; height: 68px; display: block; }
-  .term .rule { border-top: 1px solid #343846; margin: 6px 0; }
-
-  .make { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-  @media (max-width: 960px) { .make { grid-template-columns: 1fr; } }
-  .make .card { display: flex; flex-direction: column; gap: 12px; }
-  .make .card .art { height: 120px; border-radius: 12px; background: #0f1117; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; }
-  .make .card .btn { align-self: flex-start; margin-top: auto; }
-  .gridart { display: grid; grid-template-columns: repeat(16, 6px); gap: 1px; }
-  .gridart i { width: 6px; height: 6px; border-radius: 1px; }
-
-  .share { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; }
-  @media (max-width: 960px) { .share { grid-template-columns: 1fr; } }
-  .codebox { font: 13px/1.5 var(--mono); background: #0b0c10; border: 1px solid var(--line); border-radius: 12px; padding: 16px; word-break: break-all; color: #c8ccd6; max-height: 150px; overflow: auto; }
-  .codebox b { color: var(--mint); font-weight: 600; }
-
-  .install { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  @media (max-width: 860px) { .install { grid-template-columns: 1fr; } }
-  .cmdline { display: flex; gap: 10px; align-items: center; background: #0b0c10; border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 12px 16px; margin-top: 12px; }
-  .cmdline code { background: none; border: 0; padding: 0; flex: 1; overflow-x: auto; }
-  ol.how { margin: 10px 0 0; padding-left: 20px; color: #c5cad8; }
-  ol.how li { margin: 6px 0; }
-
-  footer { border-top: 1px solid #ffffff0d; padding: 36px 0 60px; color: var(--muted); font-size: 14px; }
-  footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
-  footer .sp { flex: 1; }
-
-  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s, transform .7s; }
-  .reveal.in { opacity: 1; transform: none; }
-  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+body{margin:0;background:#f3f4ef}
+a:hover{text-decoration-style:wavy}
+:focus-visible{outline:3px solid #e0521f;outline-offset:2px}
+main{--m:40px;--ink:#5a2a12;--paper:#f3f4ef;display:flex;flex-direction:column;min-height:100vh;background:var(--paper);color:var(--ink);font-family:'Archivo','Helvetica Neue',Arial,sans-serif;font-size:17.5px;line-height:1.46;overflow-x:hidden}
+.mono{font-family:'Sometype Mono',ui-monospace,Menlo,monospace}
+p{margin:0;text-wrap:pretty}
+h2{margin:0;font-weight:800;font-stretch:72%;font-size:clamp(40px,4vw,58px);line-height:.96;text-wrap:balance}
+h3{margin:0;font-weight:700;font-size:19px;line-height:1.25}
+.link{color:inherit;font-weight:700;text-decoration-thickness:1.5px;text-underline-offset:3px;padding:11px 0;display:inline-block}
+.btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:46px;padding:0 20px;border:0;border-radius:0;background:var(--ink);color:var(--paper);font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;white-space:nowrap;text-decoration:none}
+code.cmd{font-family:'Sometype Mono',ui-monospace,Menlo,monospace;font-size:.95em;font-weight:600;overflow-wrap:anywhere}
+.night{-webkit-mask:url(img/night.png) 50% 100%/1920px 680px repeat-x;mask:url(img/night.png) 50% 100%/1920px 680px repeat-x}
+.scene{-webkit-mask:url(img/scene.png) 50% 100%/1920px 680px repeat-x;mask:url(img/scene.png) 50% 100%/1920px 680px repeat-x}
+.cover{width:792px;max-width:100%}
+.num{display:none}
+.status{position:absolute;left:24px;bottom:100%;margin-bottom:12px}
+.note{position:absolute;box-sizing:border-box;width:calc(50% - 396px - var(--m));background:var(--paper);border:1.5px solid var(--ink);padding:10px 13px 12px;font-size:16px;line-height:1.38}
+.n1{left:var(--m);top:56px}.n2{left:var(--m);top:214px}.n3{right:var(--m);top:164px}.n4{right:var(--m);top:416px}
+.g39{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,9fr);gap:36px 56px}
+.g57{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px 72px}
+.species{display:grid;grid-template-columns:1fr 5fr;gap:32px}
+.moods{display:grid;grid-template-columns:1.25fr repeat(4,minmax(0,1fr))}
+.frame{border-left:1.5px solid var(--ink);padding:18px 16px 20px}
+.frame p{font-size:16px;line-height:1.4;margin-top:3px}
+.frame h3{margin-top:12px}
+.skins{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,9fr);gap:40px 56px}
+.chat{padding:34px 64px 36px}
+.term{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,5fr);gap:40px 56px;align-items:end}
+.make{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,5fr);gap:40px 56px}
+.big-cmd{font-family:'Sometype Mono',ui-monospace,Menlo,monospace;font-weight:500;font-size:clamp(23px,3.7vw,56px);line-height:1.16;letter-spacing:-.03em;overflow-wrap:anywhere}
+.bob{animation:bob 900ms steps(1) infinite}
+@keyframes bob{0%{transform:none}50%{transform:translateY(-2.2%)}}
+@media (prefers-reduced-motion:reduce){.bob{animation:none}}
+@media (max-width:1180px){.num{display:inline}.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px;padding:20px var(--m) 4px;background:var(--ink)}.note{position:static;width:auto}.moods{grid-template-columns:1fr 1fr}.moods>:first-child{grid-column:1/-1}.moods>.frame{border-top:1.5px solid var(--ink)}}
+@media (max-width:860px){main{--m:20px}.status{position:static;margin:0;flex:1 0 100%;box-sizing:border-box}.scene{-webkit-mask-size:960px 340px;mask-size:960px 340px;height:340px!important}.skins>:first-child{padding-right:20px}.g39,.g57,.species,.skins,.term,.make{grid-template-columns:minmax(0,1fr)}.chat{padding:28px 20px}.termtext{padding-left:20px!important}}
 </style>
 </head>
 <body>
+<main id="app"></main>
+<script>
+const PETS = {"pyrlet": {"n": "Pyrlet", "p": {"O": "#6c371a", "B": "#f07a3a", "H": "#f6af89", "S": "#c0622e", "b": "#ffd08a", "t": "#ffcf3f", "T": "#bf9b2f", "k": "#1b1b1b", "w": "#ffffff", "c": "#ff8a9a", "m": "#7a2230"}, "r": [".......tt.......", "......tTt.......", "......tTTt......", "....OOOttOOO....", "...OHHBBBBBBO...", "..OHBBBBBBBBSO..", "..OBBkwBBkwBSO..", "..OBBkkBBkkBSO..", "..OcBBBmmBBcSO..", "..OBBbbbbbbBSO..", "...OBbbbbbbSO...", "...OBBbbbbBSO...", "....OSSSSSSO....", "...OBBO..OBBO...", "...OOOO..OOOO..."]}, "slicey": {"n": "Slicey", "p": {"O": "#5a2a12", "B": "#ffd84a", "H": "#fff3a8", "S": "#efb02a", "b": "#fff0a0", "t": "#d6452f", "T": "#e0a050", "k": "#3a1a10", "w": "#ffffff", "c": "#ff9a7a", "m": "#8a2a1a"}, "r": ["................", ".OOOOOOOOOOOOOO.", "OTTHTTTTTTTTHTTO", "OSTTTTTTTTTTTTSO", ".OHBBBBBBBBBttO.", "..OBBkwBBkwBtO..", "..OBBkkBBkkBBO..", "..OcBBBmmBBBcO..", "...OBtBBBBbBO...", "...OBttBBSBBO...", "....OBBBSSBO....", ".....OBBSSO.....", "......OBSO......", ".....O.OO.O.....", ".....OO..OO....."]}, "gearbit": {"n": "Gearbit", "p": {"O": "#26303a", "B": "#9aa7b4", "H": "#d5dde5", "S": "#6b7785", "b": "#12343b", "t": "#ff5a5a", "T": "#6b7785", "k": "#5cf2c8", "w": "#ffffff", "c": "#ff8fb8", "m": "#5cf2c8"}, "r": [".......tt.......", "........T.......", "..OOOOOOOOOOOO..", "..OHBBBBBBBBSO..", "..OBbbbbbbbbSO..", "..OBbkwbbkwbSO..", "..OBbkkbbkkbSO..", "..OBbbbmmbbbSO..", "..OBBBBBBBBBSO..", "..OOOOOOOOOOOO..", "....OBBBBBBO....", "...TOBBttBBOT...", "....OBBBBBBO....", "....OTO..OTO....", "....OOO..OOO...."]}, "wispet": {"n": "Wispet", "p": {"O": "#4b3f72", "B": "#e9e4ff", "H": "#ffffff", "S": "#b9addf", "k": "#2a2140", "w": "#ffffff", "c": "#ffb3d1", "m": "#2a2140"}, "r": ["................", ".....OOOOOO.....", "....OHHBBBBO....", "...OHBBBBBBBO...", "...OBBBBBBBBO...", "..OBBkwBBkwBBO..", "..OBBkkBBkkBBO..", "..OBcBBmmBBcBO..", "..OBBBBBBBBBBO..", "..OBBBBBBBBBSO..", "..OBBBBBBBBSSO..", "..OBBBBBBBBSSO..", "..OBBBOBBOBBSO..", "...OOO.OO.OOO...", "................"]}, "capling": {"n": "Capling", "p": {"O": "#3a1f1a", "B": "#f3e2c3", "H": "#fff3e0", "S": "#cdb894", "b": "#fff8ea", "t": "#e2463b", "T": "#a8322a", "k": "#2b1b17", "w": "#ffffff", "c": "#f6a0a0", "m": "#8a2a2a"}, "r": ["....OOOOOOOO....", "..OOttHtttHttOO.", ".OttHHtttttHHttO", ".OtttttHHttttttO", ".OTTTTTTTTTTTTTO", "..OOOOOOOOOOOOO.", "....OBkwBkwBO...", "....OBkkBkkBO...", "....OcBBmBBcO...", "....ObbbbbbbO...", "....OBbbbbbBO...", "....OBBBBBBBO...", "....OSBBBBBSO...", "....OSO...OSO...", "....OOO...OOO..."]}, "duskwing": {"n": "Duskwing", "p": {"O": "#1b1530", "B": "#5a4a9c", "H": "#8a7bd0", "S": "#3d3270", "b": "#c9bff2", "t": "#2e2550", "T": "#7a6ab8", "k": "#ffd23f", "w": "#ffffff", "c": "#ff8fb8", "m": "#1b1530"}, "r": ["................", "....O......O....", "...OtO....OtO...", "...OBBOOOOBBO...", "OO.OBBBBBBBBO.OO", "OtOOBkwBBkwBOOtO", "OttOBkkBBkkBOttO", "OTttOBBmmBBOttTO", ".OTtOcbbbbcOtTO.", "..OTOBbbbbBOTO..", "...OOBBBBBBOO...", ".....OBBBBO.....", ".....OSOOSO.....", ".....OO..OO.....", "................"]}}
+const GROUPS = [['Comes with the mod', ['pyrlet']], ['Starters in the editor', ['slicey', 'gearbit', 'wispet', 'capling', 'duskwing']]]
+const SANS = 'system-ui, -apple-system, sans-serif'
+const SKINS = {
+  amp97: { cmd: '/skin amp97', about: 'Charcoal chrome and an LCD-green readout, all monospaced. A late-90s media player.', s0: '#16181d', s1: '#1d2027', s2: '#242832', tp: '#d8f5d8', tm: '#8aa992', accent: '#3ddc5a', ub: '#0c1a10', ubd: '#3ddc5a', font: "'Sometype Mono', ui-monospace, Menlo, monospace", rad: '2px' },
+  bubblegum: { cmd: '/skin bubblegum', about: 'Candy pinks, round bubbles, clouds and hearts. Light or dark.', s0: '#fbe9f1', s1: '#fff7fb', s2: '#fff7fb', tp: '#3a1a2b', tm: '#7a4f69', accent: '#b8246a', ub: '#fdf0f6', ubd: '#e889b5', font: SANS, rad: '22px' },
+  deepsea: { cmd: '/skin deepsea', about: 'Midnight navy, glowing teal, serif text, and an underwater scene with drifting fish.', s0: '#0b1622', s1: '#10202f', s2: '#14304a', tp: '#dff6f9', tm: '#8fb7c4', accent: '#2ec4d6', ub: '#14304a', ubd: '#2ec4d6', font: "Georgia, 'Times New Roman', serif", rad: '14px' },
+  none: { cmd: '/skin none', about: "Back to Claude Code's normal look.", s0: '#1b1c20', s1: '#24262c', s2: '#2c2f36', tp: '#ecedf0', tm: '#9da1aa', accent: '#e08a6b', ub: '#2c2f36', ubd: '#3a3d45', font: SANS, rad: '12px' },
+}
+const SEA = `<svg aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" style="position:absolute;inset:0;width:100%;height:100%"><path d="M0 0H1440V900H0Z" fill="#0a1724"/><path d="M0 0H1440V420H0Z" fill="#0e2032"/><path d="M0 0H1440V190H0Z" fill="#12293f"/><path d="M225 0H350L506 700H225ZM664 0H742L956 700H675ZM1069 0H1159L1406 700H1153Z" fill="#2ec4d6" fill-opacity="0.07"/><path d="M0 800Q170 745 360 788T720 780T1080 800T1440 768V900H0Z" fill="#0d2436"/><path d="M0 856Q112 815 248 846T540 850T844 836T1160 860T1440 830V900H0Z" fill="#081521"/><g fill="none" stroke="#2a8a7f" stroke-width="6" stroke-linecap="round"><path d="M40 890Q70 840 46 790T44 690"/><path d="M100 890Q72 840 96 790T112 730"/><path d="M1330 890Q1300 830 1326 770T1310 650"/><path d="M1392 890Q1420 840 1394 790T1404 710"/></g><g fill="none" stroke="#7fe3ee" stroke-opacity="0.5" stroke-width="2"><circle cx="70" cy="560" r="12"/><circle cx="92" cy="480" r="7"/><circle cx="64" cy="400" r="9"/><circle cx="1380" cy="540" r="10"/><circle cx="1362" cy="450" r="7"/><circle cx="1390" cy="360" r="11"/></g><path d="M720 170q26 -20 58 0q-32 20 -58 0ZM778 170l20 -16v32ZM1290 250q-24 -18 -54 0q30 18 54 0ZM1236 250l-18 -14v28Z" fill="#2ec4d6" fill-opacity="0.4"/></svg>`
+const GUM = `<svg aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" style="position:absolute;inset:0;width:100%;height:100%"><path d="M0 0H1440V900H0Z" fill="#fbe9f1"/><path d="M0 790Q225 700 472 765T956 754T1440 720V900H0Z" fill="#f7a8c9" fill-opacity="0.25"/><path d="M0 845Q202 788 428 832T844 822T1204 845T1440 810V900H0Z" fill="#e889b5" fill-opacity="0.3"/><g fill="#ffffff" fill-opacity="0.6" transform="translate(0 110)"><circle cx="1130" cy="96" r="44"/><circle cx="1080" cy="112" r="36"/><circle cx="1184" cy="112" r="38"/><circle cx="640" cy="70" r="30"/><circle cx="604" cy="82" r="24"/><circle cx="678" cy="82" r="24"/></g><g fill="none" stroke="#e889b5" stroke-opacity="0.6" stroke-width="3"><circle cx="60" cy="640" r="30"/><circle cx="36" cy="500" r="18"/><circle cx="1390" cy="620" r="26"/><circle cx="1376" cy="460" r="15"/></g><path d="M1330 250C1296 222 1313 194 1330 214C1347 194 1364 222 1330 250Z" fill="#e05a9a" fill-opacity="0.4"/></svg>`
+const BEATS = [['working', 'pip · Reading src/settings.tsx…'], ['working', 'pip · Editing settings.tsx…'], ['happy', 'pip · Done'], ['idle', ''], ['working', 'pip · Running tests…'], ['hurt', 'pip · A test failed'], ['working', 'pip · Fixing it…'], ['happy', 'pip · All green']]
+const INSTALL = '/plugin install companion --marketplace gancim/claude-companion'
+const SHELL = 'claude plugin install companion --marketplace gancim/claude-companion'
+const EDITOR = 'editor/'
+const PAPER = '#f3f4ef'
+const PARTS = { O: 'Outline', B: 'Body', H: 'Highlight', S: 'Shade', b: 'Belly', t: 'Topper', T: 'Topper shade', k: 'Eyes', w: 'Eye glint', c: 'Cheeks', m: 'Mouth' }
 
-<nav>
-  <div class="wrap">
-    <a class="brand" href="#top"><canvas class="px" id="logo" width="16" height="15" aria-hidden="true"></canvas>claude-companion</a>
-    <div class="links">
-      <a class="opt" href="#how">How it works</a>
-      <a class="opt" href="#skins">Skins</a>
-      <a class="opt" href="#companions">Companions</a>
-      <a class="opt" href="#make">Make your own</a>
-      <a href="#install">Install</a>
-      <a href="https://github.com/gancim/claude-companion">GitHub</a>
-    </div>
-    <a class="btn small hot" href="editor/">Open the editor</a>
-  </div>
-</nav>
+// ---------- sprites: the same mood rules as the mod ----------
+const eye = c => c === 'k' || c === 'w'
+function posed(rows, mood) {
+  const g = rows.map(r => [...r])
+  if (mood === 'working' || mood === 'hurt') for (let y = 0; y < g.length - 1; y++) for (let x = 0; x < 16; x++) if (eye(g[y][x]) && eye(g[y + 1][x])) { g[y][x] = 'B'; g[y + 1][x] = 'k' }
+  if (mood === 'hurt') g.forEach(r => r.forEach((c, x) => { if (c === 'c') r[x] = 'B' }))
+  if (mood === 'happy') { if (g[1][0] === '.') g[1][0] = 't'; if (g[1][15] === '.') g[1][15] = 't' }
+  return g
+}
+function paths(c, mood) {
+  const by = {}
+  posed(c.r, mood).forEach((r, y) => r.forEach((ch, x) => { if (c.p[ch]) by[ch] = (by[ch] || '') + 'M' + x + ' ' + y + 'h1v1h-1z' }))
+  return Object.keys(by).map(k => `<path d="${by[k]}" fill="${c.p[k]}"/>`).join('')
+}
+function pack(c) {
+  let s = ''
+  for (const b of new TextEncoder().encode(JSON.stringify(c))) s += String.fromCharCode(b)
+  return 'cc-c1.' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+const silh = rows => rows.map((r, y) => [...r].map((c, x) => (c === '.' ? '' : 'M' + x + ' ' + y + 'h1v1h-1z')).join('')).join('')
+function ring(c, mood) {
+  const g = posed(c.r, mood)
+  let d = ''
+  g.forEach((r, y) => r.forEach((ch, x) => { if (ch !== c.r[y][x]) d += 'M' + x + ' ' + y + 'h1v1h-1z' }))
+  return d
+}
+let GRIDLINES = ''
+for (let x = 0; x <= 16; x++) GRIDLINES += 'M' + x + ' 0v15'
+for (let y = 0; y <= 15; y++) GRIDLINES += 'M0 ' + y + 'h16'
 
-<header class="wrap hero" id="top">
-  <div>
-    <span class="eyebrow">&#9632; A community mod for Claude Code</span>
-    <h1>Your Claude Code.<br><span class="grad">Your look. Your buddy.</span></h1>
-    <p class="lede">Skins that restyle the whole app, and a pixel companion that sits on your message box, focuses while Claude works, cheers when it succeeds and winces when it fails. Draw your own and share it in one line.</p>
-    <div class="ctas">
-      <a class="btn hot" href="#install">Install it</a>
-      <a class="btn" href="editor/">Draw a companion &rarr;</a>
-    </div>
-    <p class="fine">Free and open source. Works in the Claude Code desktop app and the terminal.</p>
+// ---------- state ----------
+const st = { pet: 'slicey', skin: 'deepsea', beat: 0, still: false, term: 'blocks', art: {}, ink: 't', mirror: true, at: 0, copied: null }
+const look = k => ({ ...PETS[k], r: st.art[k] || PETS[k].r })
+
+function moodFrame(me, mood, title, line, label) {
+  const r = mood === 'idle' ? '' : ring(me, mood)
+  return `<div class="frame"><svg viewBox="-1 -1 18 17" role="img" aria-label="${label}" style="display:block;width:100%;max-width:300px;margin:0 auto"><path d="${GRIDLINES}" fill="none" stroke="var(--ink)" stroke-opacity="0.28" stroke-width="0.035"/><g shape-rendering="crispEdges">${paths(me, mood)}</g><path d="${r}" fill="none" stroke="${PAPER}" stroke-width="0.42"/><path d="${r}" fill="none" stroke="var(--ink)" stroke-width="0.17"/></svg><h3>${title}</h3><p>${line}</p></div>`
+}
+
+function render() {
+  const id = st.pet, sk = SKINS[st.skin], me = look(id)
+  const [mood, words] = st.still ? ['idle', 'pip · Done'] : BEATS[st.beat % BEATS.length]
+  const O = PETS[id].p.O, ink = st.ink === '.' || me.p[st.ink] ? st.ink : 'B'
+  const app = document.getElementById('app')
+  app.style.setProperty('--ink', O)
+  // where the notes on the cover point: an eye, the far cheek, the feet
+  const find = (ch, last) => { let hit = null; me.r.forEach((r, y) => [...r].forEach((c, x) => { if (c === ch && (!hit || (last && x >= hit[0]))) hit = [x, y] })); return hit }
+  const e = find('k') || [5, 6], c = find('c', true)
+  const bottom = me.r.reduce((a, r, y) => (/[^.]/.test(r) ? y : a), 14), fx = me.r[bottom].search(/[^.]\.*$/)
+  const l1 = '0,1.5 -3,1.5', l2 = (e[0] + 0.5) + ',' + (e[1] + 1) + ' -3,' + (e[1] + 1)
+  const l3 = c ? (c[0] + 0.5) + ',' + (c[1] + 0.5) + ' 16.4,' + (c[1] + 0.5) + ' 16.4,4.5 19,4.5' : ''
+  const l4 = (fx + 0.5) + ',' + (bottom + 0.5) + ' 16.4,' + (bottom + 0.5) + ' 16.4,11.5 19,11.5'
+  const line = pts => pts ? `<polyline points="${pts}" fill="none" stroke="${PAPER}" stroke-width="0.34"/><polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="0.1"/>` : ''
+  const lab = k => (st.copied && st.copied[0] === k ? st.copied[1] : 'Copy')
+  const shareCode = pack(me), shareLine = '/companion import ' + shareCode
+  const up = ['.'.repeat(16), ...me.r], cells = []
+  for (let y = 0; y < 16; y += 2) for (let x = 0; x < 16; x++) { const a = me.p[up[y][x]] || 'transparent', b = me.p[up[y + 1][x]] || 'transparent'; cells.push(`<span style="background:linear-gradient(${a} 50%, ${b} 50%)"></span>`) }
+  const toggle = (k, label) => `<button type="button" data-act="term:${k}" aria-pressed="${st.term === k}" class="btn" style="border:1.5px solid var(--ink);background:${st.term === k ? O : PAPER};color:${st.term === k ? PAPER : O}">${label}</button>`
+  const sil = silh(me.r)
+
+  app.innerHTML = `
+<header id="top" style="position:relative;overflow:hidden">
+  <div style="padding:14px var(--m) 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 24px;font-size:16px">
+    <a href="#top" style="color:inherit;text-decoration:none;font-weight:800;padding:11px 0;margin-right:auto">claude-companion</a>
+    <nav aria-label="Main" style="display:flex;flex-wrap:wrap;gap:0 20px">${[['#how', 'How it works'], ['#skins', 'Skins'], ['#companions', 'Companions'], ['#make', 'Make your own'], ['#install', 'Install'], ['https://github.com/gancim/claude-companion', 'GitHub']].map(([h, t]) => `<a href="${h}" style="color:inherit;text-decoration:none;padding:11px 0">${t}</a>`).join('')}</nav>
+    <a href="${EDITOR}" class="link">Open the editor</a>
   </div>
-  <div>
-    <div class="app" id="app" aria-label="A preview of Claude Code with a skin and a companion">
-      <div class="scene" id="scene-sea"></div>
-      <div class="scene" id="scene-gum"></div>
-      <div class="bar"><i></i><i></i><i></i><b id="app-title">settings.tsx · stock</b></div>
-      <div class="chat">
-        <div class="msg user">Can you add a dark mode toggle to settings?</div>
-        <div class="tool">&#9656; Read <span style="opacity:.7">src/settings.tsx</span></div>
-        <div class="msg bot">Sure. I'll add a toggle that remembers your choice: <code>save("theme", dark)</code></div>
-        <div class="spin" id="spin"><canvas class="px" width="16" height="15" aria-hidden="true"></canvas><span id="spin-text">pip · Running…</span></div>
+  <h1 style="margin:0;padding:10px var(--m) 0;font-weight:800;font-stretch:62%;font-size:clamp(46px,6vw,98px);line-height:.9;letter-spacing:-.005em"><span style="display:inline-block">Your Claude Code.</span> <span style="display:inline-block">Your look.</span> <span style="display:inline-block">Your buddy.</span></h1>
+  <p style="padding:16px var(--m) 0;font-size:19px;line-height:1.42;max-width:41em">Skins that restyle the whole app, and a pixel companion that sits on your message box, focuses while Claude works, cheers when it succeeds and winces when it fails. Draw your own and share it in one line.</p>
+  <div style="position:relative;margin-top:8px">
+    <div style="position:relative">
+      <div class="scene" aria-hidden="true" style="position:absolute;left:0;right:0;bottom:64px;height:680px;background:var(--ink)"></div>
+      <div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:65px;background:var(--ink)"></div>
+      <div style="position:relative;padding:0 var(--m)">
+        <svg class="cover" viewBox="-3 -0.6 22 15.6" role="img" aria-label="Your companion standing on the message box, with its parts marked" style="display:block;margin:0 auto"><g class="bob"><path d="${sil}" fill="${PAPER}" stroke="${PAPER}" stroke-width="0.7"/><g shape-rendering="crispEdges">${paths(me, mood)}</g></g><rect x="0.06" y="1.06" width="0.88" height="0.88" fill="none" stroke="var(--ink)" stroke-width="0.1" stroke-dasharray="0.2 0.15"/>${line(l1)}${line(l2)}${line(l3)}${line(l4)}<text class="num" x="-2.9" y="1.2" font-size="1.1" font-weight="800" fill="var(--ink)">1</text><text class="num" x="-2.9" y="${e[1] + 0.7}" font-size="1.1" font-weight="800" fill="var(--ink)">2</text>${c ? '<text class="num" x="18.3" y="4.2" font-size="1.1" font-weight="800" fill="var(--ink)">3</text>' : ''}<text class="num" x="18.3" y="11.2" font-size="1.1" font-weight="800" fill="var(--ink)">4</text></svg>
+        <div style="position:relative;background:${PAPER};border:3px solid var(--ink);border-radius:18px;padding:18px 18px 18px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px">
+          <span aria-hidden="true" class="status mono" style="display:inline-block;background:var(--ink);color:${PAPER};font-weight:600;padding:5px 10px;font-size:16px;${words ? '' : 'visibility:hidden'}">${words || '·'}</span>
+          <code class="mono" style="flex:1 1 260px;min-width:0;font-weight:600;font-size:clamp(17px,1.75vw,25px);line-height:1.35;overflow-wrap:anywhere">${INSTALL}</code>
+          <button type="button" data-act="copy:a" class="btn" style="min-width:100px;border-radius:8px">${lab('a')}</button>
+        </div>
       </div>
-      <div class="prompt">Describe a task or ask a question<canvas class="px" id="onbox" width="16" height="15" aria-hidden="true"></canvas></div>
     </div>
-    <div class="skinpick" role="group" aria-label="Try a skin">
-      <button class="chip" data-skin="stock" aria-pressed="true">Stock</button>
-      <button class="chip" data-skin="amp97" aria-pressed="false">Amp '97</button>
-      <button class="chip" data-skin="bubblegum" aria-pressed="false">Bubblegum</button>
-      <button class="chip" data-skin="deepsea" aria-pressed="false">Deep Sea</button>
+    <div class="notes">
+      <div class="note n1"><span class="num" style="font-weight:800">1. </span><strong>Sparkles.</strong> Two pixels light up by its head when a tool works.</div>
+      <div class="note n2"><span class="num" style="font-weight:800">2. </span><strong>Eyes.</strong> They narrow while Claude runs something. Every mood starts from these pixels.</div>
+      ${c ? '<div class="note n3"><span class="num" style="font-weight:800">3. </span><strong>Cheeks.</strong> The blush goes when something fails.</div>' : ''}
+      <div class="note n4"><span class="num" style="font-weight:800">4. </span><strong>Feet.</strong> Planted on your message box, in every chat.</div>
     </div>
   </div>
 </header>
 
-<div class="wrap parade" id="parade" aria-label="Companions you can start from"></div>
-
-<section id="how" class="wrap reveal">
-  <span class="kicker">How it works</span>
-  <h2>Three commands and it's yours.</h2>
-  <p class="sub">The mod hooks into Claude Code itself. Nothing to configure, nothing running in the background beyond the app you already use.</p>
-  <div class="steps">
-    <div class="card"><h3>Install the mod</h3><p>Add it from the plugin marketplace in the desktop app, or with one line in the terminal. Start a new chat and your companion is already there.</p></div>
-    <div class="card"><h3>Make it yours</h3><p>Name it with <code class="cmd">/companion name Pip</code>, pick a look with <code class="cmd">/skin deepsea</code>. Both stay put across every chat.</p></div>
-    <div class="card"><h3>Just code</h3><p>Every time Claude reads, edits or runs something, your companion reacts. It keeps count of everything it has watched with you.</p></div>
+<section aria-label="Pick a companion" style="background:var(--ink);color:${PAPER};padding:20px var(--m) 44px">
+  <p style="font-size:17px;max-width:46em">Free and open source. Works in the Claude Code desktop app and the terminal. Pick a companion and the page is printed again in its ink.</p>
+  <div class="species" style="margin-top:26px">${GROUPS.map(([label, ks]) => `
+    <div role="group" aria-label="${label}" style="min-width:0"><div style="display:flex;flex-wrap:wrap;gap:14px 0">${ks.map(k => { const L = look(k), on = k === id; return `
+      <button type="button" data-act="pet:${k}" aria-pressed="${on}" style="flex:1 1 96px;min-width:0;border:0;padding:0;background:transparent;color:inherit;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px"><svg viewBox="-1 -1 18 17" aria-hidden="true" shape-rendering="crispEdges" style="display:block;flex:none;width:108px;height:102px"><path d="${silh(L.r)}" fill="${PAPER}" stroke="${PAPER}" stroke-width="1.1"/>${paths(L, 'idle')}</svg><span style="background:${on ? PAPER : 'transparent'};color:${on ? O : PAPER};padding:3px 9px">${L.n}</span></button>` }).join('')}
+    </div><p style="margin:16px 10px 0;border-top:1.5px solid ${PAPER};padding-top:8px;font-size:16px;text-align:center">${label}</p></div>`).join('')}
   </div>
 </section>
 
-<section id="skins" class="wrap reveal">
-  <div class="split">
-    <div>
-      <span class="kicker">Skins</span>
-      <h2>Restyle the whole app.</h2>
-      <p class="sub">Colors, fonts, message bubbles and the scene behind your chat. Try them in the preview at the top of the page.</p>
-      <table class="table">
-        <tr><td><code class="cmd">/skin amp97</code></td><td>Charcoal chrome and an LCD-green readout, all monospaced. A late-90s media player.</td></tr>
-        <tr><td><code class="cmd">/skin bubblegum</code></td><td>Candy pinks, round bubbles, clouds and hearts. Light or dark.</td></tr>
-        <tr><td><code class="cmd">/skin deepsea</code></td><td>Midnight navy, glowing teal, serif text, and an underwater scene with drifting fish.</td></tr>
-        <tr><td><code class="cmd">/skin none</code></td><td>Back to Claude Code's normal look.</td></tr>
-      </table>
-    </div>
-    <div class="card" style="padding:0;overflow:hidden">
-      <div class="app" id="app2" aria-hidden="true" style="border-radius:0;box-shadow:none;border:0">
-        <div class="scene on" id="scene2"></div>
-        <div class="bar"><i></i><i></i><i></i><b>deepsea</b></div>
-        <div class="chat" style="min-height:210px">
-          <div class="msg user">Why is the build failing?</div>
-          <div class="tool">&#9656; Bash <span style="opacity:.7">npm run build</span></div>
-          <div class="msg bot">A missing import in <code>App.tsx</code>. Fixed it, and the build passes now.</div>
-        </div>
-        <div class="prompt">Reply…</div>
-      </div>
-    </div>
+<section id="how" class="g39" style="padding:88px var(--m) 46px">
+  <div><h2>Three commands and it's yours.</h2><p style="margin-top:18px;max-width:24em">The mod hooks into Claude Code itself. Nothing to configure, nothing running in the background beyond the app you already use.</p></div>
+  <div>
+    <div style="padding:0 0 38px"><div class="big-cmd">/plugin install companion</div><p style="margin-top:12px;max-width:36em"><strong>Install the mod</strong> from the plugin marketplace in the desktop app, or with one line in the terminal. Start a new chat and your companion is already there.</p></div>
+    <div style="padding:0 0 38px"><div class="big-cmd">/companion name Pip</div><p style="margin-top:12px;max-width:36em"><strong>Make it yours.</strong> Give it a name. It stays put across every chat.</p></div>
+    <div style="padding:0 0 38px"><div class="big-cmd">/skin deepsea</div><p style="margin-top:12px;max-width:36em"><strong>Pick a look.</strong> That stays put too. Then just code: every time Claude reads, edits or runs something, your companion reacts, and it keeps count of everything it has watched with you.</p></div>
   </div>
 </section>
 
-<section id="companions" class="wrap reveal">
-  <span class="kicker">Companions</span>
-  <h2>A buddy with feelings.</h2>
-  <p class="sub">Your companion's face follows what Claude is doing. Pick one below and poke its moods. Every drawn creature gets these moods for free, worked out from its own eye pixels.</p>
-  <div class="split">
-    <div class="stage">
-      <canvas class="px big" id="big" width="16" height="15" role="img" aria-label="The selected companion"></canvas>
-      <div class="moods" role="group" aria-label="Moods">
-        <button class="chip" data-mood="idle" aria-pressed="true">Idle</button>
-        <button class="chip" data-mood="working" aria-pressed="false">Working</button>
-        <button class="chip" data-mood="happy" aria-pressed="false">Happy</button>
-        <button class="chip" data-mood="hurt" aria-pressed="false">Hurt</button>
-      </div>
-      <p class="moodline" id="moodline">Idle: blinking now and then, waiting for you.</p>
-    </div>
-    <div>
-      <div class="zoo" id="zoo"></div>
-      <p class="fine" style="margin-top:18px">Pyrlet is the companion everyone starts with. The rest are starters in the editor, ready to recolor.</p>
+<section id="companions" style="margin:0 var(--m);border-top:6px solid var(--ink);border-bottom:1.5px solid var(--ink)">
+  <div class="moods">
+    <div style="padding:18px 24px 20px 0;display:flex;flex-direction:column;gap:16px"><h2>A buddy with feelings.</h2><p style="font-size:16px">Your companion's face follows what Claude is doing. Every drawn creature gets these moods for free, worked out from its own eye pixels. Ringed pixels are the ones that change.</p></div>
+    ${moodFrame(me, 'idle', 'Idle', 'Blinking now and then, waiting for you.', 'Idle face')}
+    ${moodFrame(me, 'working', 'Working', 'Eyes narrowed while Claude runs a tool.', 'Working face')}
+    ${moodFrame(me, 'happy', 'Happy', 'Sparkles when the tool works.', 'Happy face')}
+    ${moodFrame(me, 'hurt', 'Hurt', 'Knocked out for a moment when something fails.', 'Hurt face')}
+  </div>
+</section>
+
+<section id="skins" class="skins" style="padding:92px 0 96px var(--m)">
+  <div style="display:flex;flex-direction:column;gap:18px;justify-content:flex-end">
+    <h2>Restyle the whole app.</h2>
+    <p style="max-width:24em">Colors, fonts, message bubbles and the scene behind your chat.</p>
+    <div role="group" aria-label="Pick a skin" style="margin-top:10px;border-bottom:1.5px solid var(--ink)">${Object.keys(SKINS).map(k => { const on = k === st.skin; return `<button type="button" data-act="skin:${k}" aria-pressed="${on}" style="display:block;width:100%;text-align:left;border:0;border-top:1.5px solid var(--ink);border-radius:0;background:${on ? O : 'transparent'};color:${on ? PAPER : O};font-family:inherit;font-size:16px;line-height:1.4;padding:11px 12px 13px;cursor:pointer"><span class="mono" style="display:block;font-size:18px;font-weight:700">${SKINS[k].cmd}</span>${SKINS[k].about}</button>` }).join('')}</div>
+  </div>
+  <div style="position:relative;overflow:hidden;min-width:0;border:3px solid var(--ink);border-right:0;border-radius:18px 0 0 18px;background:${sk.s0};color:${sk.tp};font-family:${sk.font};font-size:18px;line-height:1.5;display:flex;flex-direction:column;min-height:640px">
+    ${st.skin === 'deepsea' ? SEA : ''}${st.skin === 'bubblegum' ? GUM : ''}
+    <div class="mono" style="position:relative;padding:13px 24px;background:${sk.s1};font-size:15px;color:${sk.tm}">settings.tsx · ${st.skin === 'none' ? 'stock' : st.skin}</div>
+    <div class="chat" style="position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:18px">
+      <p style="align-self:flex-end;max-width:85%;box-sizing:border-box;padding:14px 19px;background:${sk.ub};border:1.5px solid ${sk.ubd};border-radius:${sk.rad}">Can you add a dark mode toggle to settings?</p>
+      <p class="mono" style="font-size:16px;color:${sk.tm}">▸ Read src/settings.tsx</p>
+      <p style="align-self:flex-start;max-width:85%;box-sizing:border-box;padding:14px 19px;background:${sk.s1};border-radius:${sk.rad}">Sure. I'll add a toggle that remembers your choice: <code class="mono" style="font-size:17px;color:${sk.accent}">save("theme", dark)</code></p>
+      <div style="margin-top:22px"><div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:0 26px 0 4px"><span style="font-size:17px;color:${sk.tm};padding-bottom:12px">pip · Editing settings.tsx…</span><svg viewBox="0 0 16 15" role="img" aria-label="Your companion, working" shape-rendering="crispEdges" style="display:block;flex:none;width:128px;height:120px">${paths(me, 'working')}</svg></div>
+      <div style="padding:20px 22px;background:${sk.s2};border:1.5px solid ${sk.ubd};border-radius:${sk.rad};color:${sk.tm}">Describe a task or ask a question</div></div>
     </div>
   </div>
 </section>
 
-<section id="terminal" class="wrap reveal">
-  <div class="split">
-    <div class="term" aria-label="Claude Code in a terminal, with the companion beside the prompt">
-      <div class="bar"><i></i><i></i><i></i></div>
-      <div class="body" id="termbody">
-        <div class="l d">  ⎿  Read 3 files</div>
-        <div class="l"> </div>
-        <div class="l">● Added the toggle and a test for it.</div>
-        <div class="l"> </div>
-        <div class="l" id="termspin"></div>
-        <div class="l"> </div>
-        <div class="l"> </div>
-        <div class="l"> </div>
-        <div class="l"> </div>
-        <div class="rule"></div>
-        <div class="l">&gt; <span style="background:#c8ccd6"> </span></div>
-        <div class="rule"></div>
-        <div class="l d">  ? for shortcuts</div>
-        <div class="sprite" id="termsprite"></div>
-      </div>
-    </div>
-    <div>
-      <span class="kicker">Terminal</span>
-      <h2>Lives in your terminal too.</h2>
-      <p class="sub">In the fullscreen layout your companion stands beside the prompt, drawn in colored half blocks, two pixels per character. Terminals that show images can draw it as a real picture instead.</p>
-      <div class="skinpick" role="group" aria-label="Terminal drawing">
-        <button class="chip" data-term="blocks" aria-pressed="true">Half blocks</button>
-        <button class="chip" data-term="image" aria-pressed="false">Picture</button>
-      </div>
-      <p class="fine">Switch with <code class="cmd">/companion terminal image</code> or <code class="cmd">/companion terminal blocks</code>.</p>
+<section class="term">
+  <div class="mono" style="background:var(--ink);color:${PAPER};font-size:18px;line-height:1.6;padding:44px 40px 34px var(--m);display:flex;flex-wrap:wrap;align-items:flex-end;gap:28px 44px;min-width:0">
+    <div style="flex:1 1 280px;min-width:0"><p>&nbsp;&nbsp;⎿&nbsp;&nbsp;Read 3 files</p><p style="margin:18px 0 84px">● Added the toggle and a test for it.</p><div style="border-top:1.5px solid ${PAPER};border-bottom:1.5px solid ${PAPER};padding:8px 0">&gt; <span style="display:inline-block;width:11px;height:21px;background:${PAPER};vertical-align:-4px"></span></div><p style="margin:6px 0 0">? for shortcuts</p></div>
+    <div style="flex:none;width:288px;height:272px;display:flex;align-items:flex-end;justify-content:center;background:${PAPER};box-sizing:border-box;padding:16px 16px 0">
+      ${st.term === 'blocks'
+        ? `<div role="img" aria-label="Your companion in half blocks" style="display:grid;grid-template-columns:repeat(16,15px);grid-auto-rows:31px;gap:1px">${cells.join('')}</div>`
+        : `<svg viewBox="0 0 16 15" role="img" aria-label="Your companion as a picture" shape-rendering="crispEdges" style="display:block;flex:none;width:256px;height:240px">${paths(me, 'idle')}</svg>`}
     </div>
   </div>
+  <div class="termtext" style="padding:0 var(--m) 0 0;display:flex;flex-direction:column;gap:16px;align-items:flex-start"><h2>Lives in your terminal too.</h2><p>In the fullscreen layout your companion stands beside the prompt, drawn in colored half blocks, two pixels per character. Terminals that show images can draw it as a real picture instead.</p><div role="group" aria-label="Drawing mode" style="display:flex">${toggle('blocks', 'Half blocks')}${toggle('image', 'Picture')}</div><code class="cmd">/companion terminal ${st.term}</code></div>
 </section>
 
-<section id="make" class="wrap reveal">
-  <span class="kicker">Make your own</span>
-  <h2>Draw it, snap it, or ask for it.</h2>
-  <p class="sub">The editor runs right here in your browser. Nothing to install, nothing uploaded.</p>
+<section id="make" style="padding:104px var(--m) 0">
   <div class="make">
-    <div class="card">
-      <div class="art"><div class="gridart" id="gridart" aria-hidden="true"></div></div>
-      <h3>Draw pixel by pixel</h3>
-      <p>A 32 × 30 grid with pen, fill, mirror and move tools. Every mood previews as you draw.</p>
-      <a class="btn" href="editor/">Open the creature editor</a>
+    <div style="display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px;min-width:0">
+      <span></span><div aria-hidden="true" style="display:grid;grid-template-columns:repeat(16,minmax(0,1fr));font-size:12px;text-align:center;font-weight:600">${Array.from({ length: 16 }, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
+      <div aria-hidden="true" style="display:grid;grid-template-rows:repeat(15,minmax(0,1fr));font-size:12px;font-weight:600;align-items:center;text-align:right">${Array.from({ length: 15 }, (_, i) => `<span>${i + 1}</span>`).join('')}</div>
+      <div id="paint" role="group" aria-label="Pixel grid, 16 by 15. Arrow keys move, Enter paints." style="display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:1px;background:var(--ink);border:3px solid var(--ink);touch-action:none;user-select:none">${me.r.join('').split('').map((ch, i) => `<button type="button" data-cell="${i}" tabindex="${i === st.at ? 0 : -1}" aria-label="Row ${Math.floor(i / 16) + 1}, column ${i % 16 + 1}" style="border:0;padding:0;border-radius:0;min-width:0;aspect-ratio:1/1;background:${me.p[ch] || PAPER};cursor:crosshair"></button>`).join('')}</div>
     </div>
-    <div class="card">
-      <div class="art"><div style="display:flex;align-items:center;gap:14px"><span style="font-size:44px" aria-hidden="true">&#128444;&#65039;</span><span style="font-size:22px;color:var(--muted)" aria-hidden="true">&rarr;</span><canvas class="px" id="fromimg" width="16" height="15" style="width:64px;height:60px" aria-hidden="true"></canvas></div></div>
-      <h3>Start from a picture</h3>
-      <p>Drop in a drawing or a photo of something you made. The editor shrinks it to pixels and a handful of colors, then you touch it up.</p>
-      <a class="btn" href="editor/">Import a picture</a>
+    <div style="min-width:0;display:flex;flex-direction:column;gap:16px">
+      <h2>Draw it, snap it, or ask for it.</h2>
+      <p>This grid works. Paint a few pixels and every companion on the page changes with you.</p>
+      <div role="group" aria-label="Colors" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:0 18px;margin-top:4px">${[...Object.keys(me.p), '.'].map(k => { const on = k === ink; return `<button type="button" data-act="ink:${k}" aria-pressed="${on}" style="border:0;border-top:1.5px solid var(--ink);border-radius:0;background:${on ? O : 'transparent'};color:${on ? PAPER : O};font-family:inherit;font-size:16px;font-weight:600;text-align:left;min-height:45px;padding:0 8px 0 0;display:flex;align-items:center;gap:12px;cursor:pointer"><span style="width:44px;height:43px;flex:none;background:${me.p[k] || `repeating-linear-gradient(45deg, ${PAPER} 0 5px, ${O} 5px 7px)`}"></span>${k === '.' ? 'Rub out' : PARTS[k]}</button>` }).join('')}</div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px"><label style="display:flex;align-items:center;gap:10px;min-height:46px;cursor:pointer;font-weight:600"><input type="checkbox" data-act="mirror" ${st.mirror ? 'checked' : ''} style="width:21px;height:21px;margin:0;accent-color:var(--ink)">Mirror</label><button type="button" data-act="reset" class="link" style="border:0;background:transparent;font-family:inherit;font-size:17px;text-decoration:underline;cursor:pointer">Start over</button></div>
+      <p>The full editor draws on a 32 × 30 grid for more detail at the same size, with pen, fill, mirror and move tools, and every mood previews as you draw. It runs in your browser. Nothing to install, nothing uploaded.</p>
+      <a href="${EDITOR}" class="btn" style="align-self:flex-start">Open the creature editor</a>
     </div>
-    <div class="card">
-      <div class="art" style="font: 13px/1.6 var(--mono); color: var(--mint); padding: 14px; text-align: left; place-items: start">/companion create<br>a sleepy cloud<br>with tiny boots<span style="color:var(--muted)">▍</span></div>
-      <h3>Ask Claude</h3>
-      <p>Describe it and Claude draws it, right inside Claude Code. Works for skins too: <code class="cmd">/skin create a rainy neon city</code>.</p>
-      <a class="btn" href="editor/?tab=skin">Design a skin</a>
-    </div>
+  </div>
+  <div class="g57" style="margin-top:72px">
+    <div><div style="display:flex;align-items:center;gap:18px"><svg viewBox="0 0 160 150" aria-hidden="true" style="display:block;flex:0 1 190px;min-width:0;width:100%"><g fill="none" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M31 126C27 98 25 72 35 49C45 24 66 14 85 16C112 18 126 41 128 68C130 90 128 108 130 127C123 137 115 135 109 125C103 137 92 138 86 126C79 138 67 138 61 126C54 137 40 139 31 126"/><path d="M34 52C46 25 66 13 89 17"/><path d="M60 58C55 60 56 72 61 73C67 72 67 59 60 58M100 57C94 59 95 72 101 72C107 71 106 58 100 57"/><path d="M74 83C78 89 85 89 89 82"/><path d="M42 80L50 77M43 85L52 82M110 78L118 81M109 83L117 86"/><path d="M113 106L123 96M114 115L125 104M116 122L126 113"/></g><path d="M59 62C57 65 58 70 61 70M99 61C97 64 98 69 101 69" stroke="var(--ink)" stroke-width="5" fill="none" stroke-linecap="round"/></svg><svg viewBox="0 0 9 7" aria-hidden="true" shape-rendering="crispEdges" style="width:45px;flex:none"><path d="M0 3h6v1h-6zM5 1h1v5h-1zM6 2h1v3h-1zM7 3h1v1h-1zM4 0h1v7h-1z" fill="var(--ink)"/></svg><div style="flex:0 1 180px;min-width:0"><svg viewBox="0 0 16 15" aria-hidden="true" shape-rendering="crispEdges" style="display:block;width:100%;height:auto;aspect-ratio:16/15">${paths(PETS.wispet, 'idle')}</svg></div></div>
+      <h3 style="margin-top:18px">Start from a picture</h3><p style="max-width:30em">Drop in a drawing or a photo of something you made. The editor shrinks it to pixels and a handful of colors, then you touch it up. <a href="${EDITOR}" style="color:inherit;font-weight:700;text-underline-offset:3px">Import a picture</a></p></div>
+    <div style="display:flex;flex-direction:column;justify-content:flex-end"><div class="mono" style="font-weight:500;font-size:clamp(23px,3.1vw,46px);line-height:1.14;letter-spacing:-.03em">/companion create a&nbsp;sleepy cloud with tiny&nbsp;boots<span aria-hidden="true" style="display:inline-block;width:.55em;height:.95em;background:var(--ink);vertical-align:-.12em;margin-left:.15em"></span></div>
+      <h3 style="margin-top:22px">Ask Claude</h3><p style="max-width:34em">Describe it and Claude draws it, right inside Claude Code. Works for skins too: <code class="cmd">/skin create a rainy neon city</code>. <a href="${EDITOR}?tab=skin" style="color:inherit;font-weight:700;text-underline-offset:3px">Design a skin</a></p></div>
   </div>
 </section>
 
-<section id="share" class="wrap reveal">
-  <div class="share">
-    <div>
-      <span class="kicker">Share</span>
-      <h2>One line. Paste it anywhere.</h2>
-      <p class="sub">Every companion and skin packs into a single line. Post it, DM it, put it in your profile. Whoever pastes it into Claude Code gets your creation.</p>
-      <p style="color:var(--muted)"><code class="cmd">/companion code</code> and <code class="cmd">/skin code</code> give you yours. The same code opens in the editor, so friends can remix it. Share with <b style="color:var(--text)">#ClaudeCompanion</b> and <b style="color:var(--text)">#ClaudeSkins</b>.</p>
-    </div>
-    <div>
-      <div class="codebox" id="codebox"></div>
-      <div class="ctas" style="margin-top:12px">
-        <button class="btn small" id="copycode">Copy this Slicey</button>
-        <a class="btn small" id="opencode" href="editor/">Open it in the editor</a>
+<section id="share" style="padding:96px var(--m) 104px">
+  <div style="border-top:6px solid var(--ink);padding-top:18px;display:flex;flex-wrap:wrap;align-items:baseline;gap:12px 36px"><h2>One line. Paste it anywhere.</h2><p style="flex:1 1 380px;max-width:42em">Every companion and skin packs into a single line. Post it, DM it, put it in your profile. Whoever pastes it into Claude Code gets your creation. This is all of ${PETS[id].n}:</p></div>
+  <code class="mono" style="display:block;margin:26px 0 22px;font-weight:500;font-size:clamp(14px,1.46vw,21px);line-height:1.42;word-break:break-all">${shareLine}</code>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px"><button type="button" data-act="copy:b" class="btn" style="min-width:190px">${st.copied && st.copied[0] === 'b' ? st.copied[1] : 'Copy this ' + PETS[id].n}</button><a href="${EDITOR}#${shareCode}" class="link">Open it in the editor</a><p style="flex:1 1 400px;font-size:16px"><code class="cmd">/companion code</code> and <code class="cmd">/skin code</code> give you yours. The same code opens in the editor, so friends can remix it. Share with #ClaudeCompanion and #ClaudeSkins.</p></div>
+</section>
+
+<section id="install" style="position:relative;overflow:hidden;background:var(--ink);color:${PAPER};flex:1 0 auto">
+  <div style="padding:64px var(--m) 0"><h2 style="font-stretch:62%;font-size:clamp(60px,11.4vw,190px);line-height:.82;letter-spacing:-.01em">Get your companion.</h2>
+    <div class="g57" style="margin-top:46px">
+      <div><h3>Desktop app</h3><ol style="margin:12px 0 0;padding:0 0 0 1.3em;display:flex;flex-direction:column;gap:10px;max-width:26em"><li>Click <strong>+</strong> next to the message box, then <strong>Plugins</strong>.</li><li>Choose <strong>Add marketplace</strong> and enter <code class="cmd">gancim/claude-companion</code>.</li><li>Add the <strong>companion</strong> plugin and start a new chat.</li></ol></div>
+      <div><h3 style="margin-bottom:12px">Terminal</h3><p>At the Claude Code prompt:</p>
+        <div style="display:flex;flex-wrap:wrap;border:1.5px solid ${PAPER};margin:8px 0 20px"><code class="mono" style="flex:1 1 260px;min-width:0;padding:12px 14px;font-size:17px;line-height:1.4;font-weight:600;overflow-wrap:anywhere">${INSTALL}</code><button type="button" data-act="copy:c" class="btn" style="background:${PAPER};color:var(--ink);min-width:96px;min-height:48px;align-self:stretch">${lab('c')}</button></div>
+        <p>Or from a shell:</p>
+        <div style="display:flex;flex-wrap:wrap;border:1.5px solid ${PAPER};margin:8px 0 20px"><code class="mono" style="flex:1 1 260px;min-width:0;padding:12px 14px;font-size:17px;line-height:1.4;font-weight:600;overflow-wrap:anywhere">${SHELL}</code><button type="button" data-act="copy:d" class="btn" style="background:${PAPER};color:var(--ink);min-width:96px;min-height:48px;align-self:stretch">${lab('d')}</button></div>
       </div>
     </div>
   </div>
-</section>
+  <div style="position:relative;height:470px;margin-top:10px"><div class="night" aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:620px;background:${PAPER};pointer-events:none"></div><div style="position:absolute;right:16%;bottom:34px"><svg viewBox="-1 -1 18 17" role="img" aria-label="Your companion, happy" class="bob" shape-rendering="crispEdges" style="display:block;width:252px;height:238px"><path d="${sil}" fill="${PAPER}" stroke="${PAPER}" stroke-width="1.1"/>${paths(me, 'happy')}</svg></div></div>
+  <footer style="background:${PAPER};color:var(--ink);padding:4px var(--m) 22px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 28px;font-size:16px"><span>claude-companion is a community mod for Claude Code, not made by Anthropic. Printed in ${PETS[id].n}'s outline color, ${O}.</span><span style="display:flex;flex-wrap:wrap;align-items:baseline;gap:0 20px"><a href="${EDITOR}" class="link">Editor</a><a href="https://github.com/gancim/claude-companion" class="link">GitHub</a><span>MIT license</span></span></footer>
+</section>`
+}
 
-<section id="install" class="wrap reveal">
-  <span class="kicker">Install</span>
-  <h2>Get your companion.</h2>
-  <div class="install">
-    <div class="card">
-      <h3>Desktop app</h3>
-      <ol class="how">
-        <li>Click <b>+</b> next to the message box, then <b>Plugins</b>.</li>
-        <li>Choose <b>Add marketplace</b> and enter <code class="cmd">gancim/claude-companion</code>.</li>
-        <li>Add the <b>companion</b> plugin and start a new chat.</li>
-      </ol>
-    </div>
-    <div class="card">
-      <h3>Terminal</h3>
-      <p>At the Claude Code prompt:</p>
-      <div class="cmdline"><code id="cmd1">/plugin install companion --marketplace gancim/claude-companion</code><button class="btn small" data-copy="cmd1">Copy</button></div>
-      <p style="margin-top:14px">Or from a shell:</p>
-      <div class="cmdline"><code id="cmd2">claude plugin install companion --marketplace gancim/claude-companion</code><button class="btn small" data-copy="cmd2">Copy</button></div>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    <span>claude-companion is a community mod for Claude Code, not made by Anthropic.</span>
-    <span class="sp"></span>
-    <a href="editor/">Editor</a>
-    <a href="https://github.com/gancim/claude-companion">GitHub</a>
-    <span>MIT license</span>
-  </div>
-</footer>
-
-<script>
-const CREATURES = {"slicey": {"n": "Slicey", "p": {"O": "#5a2a12", "B": "#ffd84a", "H": "#fff3a8", "S": "#efb02a", "b": "#fff0a0", "t": "#d6452f", "T": "#e0a050", "k": "#3a1a10", "w": "#ffffff", "c": "#ff9a7a", "m": "#8a2a1a"}, "r": ["................", ".OOOOOOOOOOOOOO.", "OTTHTTTTTTTTHTTO", "OSTTTTTTTTTTTTSO", ".OHBBBBBBBBBttO.", "..OBBkwBBkwBtO..", "..OBBkkBBkkBBO..", "..OcBBBmmBBBcO..", "...OBtBBBBbBO...", "...OBttBBSBBO...", "....OBBBSSBO....", ".....OBBSSO.....", "......OBSO......", ".....O.OO.O.....", ".....OO..OO....."]}, "pyrlet": {"n": "Pyrlet", "p": {"O": "#6c371a", "B": "#f07a3a", "H": "#f6af89", "S": "#c0622e", "b": "#ffd08a", "t": "#ffcf3f", "T": "#bf9b2f", "k": "#1b1b1b", "w": "#ffffff", "c": "#ff8a9a", "m": "#7a2230"}, "r": [".......tt.......", "......tTt.......", "......tTTt......", "....OOOttOOO....", "...OHHBBBBBBO...", "..OHBBBBBBBBSO..", "..OBBkwBBkwBSO..", "..OBBkkBBkkBSO..", "..OcBBBmmBBcSO..", "..OBBbbbbbbBSO..", "...OBbbbbbbSO...", "...OBBbbbbBSO...", "....OSSSSSSO....", "...OBBO..OBBO...", "...OOOO..OOOO..."]}, "brooklet": {"n": "Brooklet", "p": {"O": "#1c4665", "B": "#3f9be0", "H": "#8cc3ec", "S": "#327cb3", "b": "#bfe6ff", "t": "#7ff0ff", "T": "#5fb4bf", "k": "#1b1b1b", "w": "#ffffff", "c": "#ff8a9a", "m": "#7a2230"}, "r": ["........t.......", ".......tTt......", "......tTTTt.....", "....OOOttOOO....", "...OHHBBBBBBO...", "..OHBBBBBBBBSO..", "..OBBkwBBkwBSO..", "..OBBkkBBkkBSO..", "..OcBBBmmBBcSO..", "..OBBbbbbbbBSO..", "...OBbbbbbbSO...", "...OBBbbbbBSO...", "....OSSSSSSO....", "...OBBO..OBBO...", "...OOOO..OOOO..."]}, "mossling": {"n": "Mossling", "p": {"O": "#295329", "B": "#5cb85c", "H": "#9dd49d", "S": "#4a934a", "b": "#d9f5b0", "t": "#4caf50", "T": "#39833c", "k": "#1b1b1b", "w": "#ffffff", "c": "#ff8a9a", "m": "#7a2230"}, "r": [".........tt.....", ".......ttTt.....", "......tTt.......", "....OOOttOOO....", "...OHHBBBBBBO...", "..OHBBBBBBBBSO..", "..OBBkwBBkwBSO..", "..OBBkkBBkkBSO..", "..OcBBBmmBBcSO..", "..OBBbbbbbbBSO..", "...OBbbbbbbSO...", "...OBBbbbbBSO...", "....OSSSSSSO....", "...OBBO..OBBO...", "...OOOO..OOOO..."]}, "gearbit": {"n": "Gearbit", "p": {"O": "#26303a", "B": "#9aa7b4", "H": "#d5dde5", "S": "#6b7785", "b": "#12343b", "t": "#ff5a5a", "T": "#6b7785", "k": "#5cf2c8", "w": "#ffffff", "c": "#ff8fb8", "m": "#5cf2c8"}, "r": [".......tt.......", "........T.......", "..OOOOOOOOOOOO..", "..OHBBBBBBBBSO..", "..OBbbbbbbbbSO..", "..OBbkwbbkwbSO..", "..OBbkkbbkkbSO..", "..OBbbbmmbbbSO..", "..OBBBBBBBBBSO..", "..OOOOOOOOOOOO..", "....OBBBBBBO....", "...TOBBttBBOT...", "....OBBBBBBO....", "....OTO..OTO....", "....OOO..OOO...."]}, "wispet": {"n": "Wispet", "p": {"O": "#4b3f72", "B": "#e9e4ff", "H": "#ffffff", "S": "#b9addf", "k": "#2a2140", "w": "#ffffff", "c": "#ffb3d1", "m": "#2a2140"}, "r": ["................", ".....OOOOOO.....", "....OHHBBBBO....", "...OHBBBBBBBO...", "...OBBBBBBBBO...", "..OBBkwBBkwBBO..", "..OBBkkBBkkBBO..", "..OBcBBmmBBcBO..", "..OBBBBBBBBBBO..", "..OBBBBBBBBBSO..", "..OBBBBBBBBSSO..", "..OBBBBBBBBSSO..", "..OBBBOBBOBBSO..", "...OOO.OO.OOO...", "................"]}, "capling": {"n": "Capling", "p": {"O": "#3a1f1a", "B": "#f3e2c3", "H": "#fff3e0", "S": "#cdb894", "b": "#fff8ea", "t": "#e2463b", "T": "#a8322a", "k": "#2b1b17", "w": "#ffffff", "c": "#f6a0a0", "m": "#8a2a2a"}, "r": ["....OOOOOOOO....", "..OOttHtttHttOO.", ".OttHHtttttHHttO", ".OtttttHHttttttO", ".OTTTTTTTTTTTTTO", "..OOOOOOOOOOOOO.", "....OBkwBkwBO...", "....OBkkBkkBO...", "....OcBBmBBcO...", "....ObbbbbbbO...", "....OBbbbbbBO...", "....OBBBBBBBO...", "....OSBBBBBSO...", "....OSO...OSO...", "....OOO...OOO..."]}, "duskwing": {"n": "Duskwing", "p": {"O": "#1b1530", "B": "#5a4a9c", "H": "#8a7bd0", "S": "#3d3270", "b": "#c9bff2", "t": "#2e2550", "T": "#7a6ab8", "k": "#ffd23f", "w": "#ffffff", "c": "#ff8fb8", "m": "#1b1530"}, "r": ["................", "....O......O....", "...OtO....OtO...", "...OBBOOOOBBO...", "OO.OBBBBBBBBO.OO", "OtOOBkwBBkwBOOtO", "OttOBkkBBkkBOttO", "OTttOBBmmBBOttTO", ".OTtOcbbbbcOtTO.", "..OTOBbbbbBOTO..", "...OOBBBBBBOO...", ".....OBBBBO.....", ".....OSOOSO.....", ".....OO..OO.....", "................"]}}
-const SCENES = {"sea": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 160\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M0 0H256V160H0Z\" fill=\"#060d15\" fill-opacity=\"1.00\" fill-rule=\"evenodd\"/><path d=\"M0 0H256V110H0Z\" fill=\"#0a1724\" fill-opacity=\"1.00\" fill-rule=\"evenodd\"/><path d=\"M0 0H256V70H0Z\" fill=\"#0e2032\" fill-opacity=\"1.00\" fill-rule=\"evenodd\"/><path d=\"M0 0H256V35H0Z\" fill=\"#12293f\" fill-opacity=\"1.00\" fill-rule=\"evenodd\"/><path d=\"M40 0L62 0L90 120L40 120Z\" fill=\"#2ec4d6\" fill-opacity=\"0.07\" fill-rule=\"evenodd\"/><path d=\"M118 0L132 0L170 120L120 120Z\" fill=\"#2ec4d6\" fill-opacity=\"0.07\" fill-rule=\"evenodd\"/><path d=\"M190 0L206 0L250 120L205 120Z\" fill=\"#2ec4d6\" fill-opacity=\"0.07\" fill-rule=\"evenodd\"/><path d=\"M0 3Q16 0 32 3T64 3T96 3T128 3T160 3T192 3T224 3T256 3\" fill=\"none\" stroke=\"#2ec4d6\" stroke-opacity=\"0.25\" stroke-width=\"0.40\" stroke-linecap=\"round\"/><path d=\"M0 138Q30 128 64 136T128 134T192 138T256 132V160H0Z\" fill=\"#0b1c2b\" fill-opacity=\"1.00\" fill-rule=\"evenodd\"/><path d=\"M0 148Q20 140 44 146T96 147T150 144T206 149T256 143V160H0Z\" fill=\"#081521\" fill-opacity=\"1.00\" fill-rule=\"evenodd\"/><path d=\"M14 160Q18 146 30 148Q40 140 48 150L52 160Z\" fill=\"#0d2436\" fill-opacity=\"1.00\" fill-rule=\"evenodd\"/><path d=\"M206 160Q212 144 226 146Q238 140 244 152L248 160Z\" fill=\"#0d2436\" fill-opacity=\"1.00\" fill-rule=\"evenodd\"/><path d=\"M10.0 156.0 L12.2 150.0 L13.0 144.0 L11.9 138.0 L9.6 132.0 L7.5 126.0 L7.1 120.0 L8.4 114.0\" fill=\"none\" stroke=\"#1f6f6a\" stroke-opacity=\"1.00\" stroke-width=\"1.00\" stroke-linecap=\"round\"/><path d=\"M21.0 156.0 L19.5 150.0 L16.4 144.0 L15.0 138.0 L17.0 132.0 L20.1 126.0\" fill=\"none\" stroke=\"#2a8a7f\" stroke-opacity=\"1.00\" stroke-width=\"1.00\" stroke-linecap=\"round\"/><path d=\"M26.4 156.0 L24.3 150.0 L23.1 144.0 L23.3 138.0 L24.9 132.0 L27.0 126.0 L28.6 120.0 L28.9 114.0 L27.8 108.0\" fill=\"none\" stroke=\"#1a5e5a\" stroke-opacity=\"1.00\" stroke-width=\"1.00\" stroke-linecap=\"round\"/><path d=\"M37.9 156.0 L38.7 150.0 L35.3 144.0 L33.0 138.0 L35.4 132.0\" fill=\"none\" stroke=\"#2a8a7f\" stroke-opacity=\"1.00\" stroke-width=\"1.00\" stroke-linecap=\"round\"/><path d=\"M224.7 156.0 L222.6 150.0 L220.0 144.0 L219.0 138.0 L220.5 132.0 L223.2 126.0 L224.9 120.0\" fill=\"none\" stroke=\"#1f6f6a\" stroke-opacity=\"1.00\" stroke-width=\"1.00\" stroke-linecap=\"round\"/><path d=\"M232.9 156.0 L234.5 150.0 L235.0 144.0 L234.2 138.0 L232.4 132.0 L230.5 126.0 L229.2 120.0 L229.1 114.0 L230.3 108.0 L232.2 102.0\" fill=\"none\" stroke=\"#1a5e5a\" stroke-opacity=\"1.00\" stroke-width=\"1.00\" stroke-linecap=\"round\"/><path d=\"M243.7 156.0 L243.3 150.0 L240.1 144.0 L238.0 138.0 L239.6 132.0 L242.9 126.0\" fill=\"none\" stroke=\"#2a8a7f\" stroke-opacity=\"1.00\" stroke-width=\"1.00\" stroke-linecap=\"round\"/><path d=\"M250.8 156.0 L248.4 150.0 L246.4 144.0 L246.2 138.0 L248.0 132.0 L250.4 126.0 L251.9 120.0 L251.4 114.0\" fill=\"none\" stroke=\"#1f6f6a\" stroke-opacity=\"1.00\" stroke-width=\"1.00\" stroke-linecap=\"round\"/><path d=\"M27.8 90a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0Z\" fill=\"none\" stroke=\"#7fe3ee\" stroke-opacity=\"0.50\" stroke-width=\"0.40\" stroke-linecap=\"round\"/><path d=\"M32.6 76a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0Z\" fill=\"none\" stroke=\"#7fe3ee\" stroke-opacity=\"0.50\" stroke-width=\"0.40\" stroke-linecap=\"round\"/><path d=\"M26.2 62a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0Z\" fill=\"none\" stroke=\"#7fe3ee\" stroke-opacity=\"0.50\" stroke-width=\"0.40\" stroke-linecap=\"round\"/><path d=\"M31.9 47a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0Z\" fill=\"none\" stroke=\"#7fe3ee\" stroke-opacity=\"0.50\" stroke-width=\"0.40\" stroke-linecap=\"round\"/><path d=\"M29.4 34a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z\" fill=\"none\" stroke=\"#7fe3ee\" stroke-opacity=\"0.50\" stroke-width=\"0.40\" stroke-linecap=\"round\"/><path d=\"M224.2 98a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0Z\" fill=\"none\" stroke=\"#7fe3ee\" stroke-opacity=\"0.50\" stroke-width=\"0.40\" stroke-linecap=\"round\"/><path d=\"M220.8 84a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0Z\" fill=\"none\" stroke=\"#7fe3ee\" stroke-opacity=\"0.50\" stroke-width=\"0.40\" stroke-linecap=\"round\"/><path d=\"M225.9 70a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0 -4.2 0Z\" fill=\"none\" stroke=\"#7fe3ee\" stroke-opacity=\"0.50\" stroke-width=\"0.40\" stroke-linecap=\"round\"/><path d=\"M222.7 54a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0Z\" fill=\"none\" stroke=\"#7fe3ee\" stroke-opacity=\"0.50\" stroke-width=\"0.40\" stroke-linecap=\"round\"/><path d=\"M228 40a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z\" fill=\"none\" stroke=\"#7fe3ee\" stroke-opacity=\"0.50\" stroke-width=\"0.40\" stroke-linecap=\"round\"/><path d=\"M223.4 26a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z\" fill=\"none\" stroke=\"#7fe3ee\" stroke-opacity=\"0.50\" stroke-width=\"0.40\" stroke-linecap=\"round\"/><path d=\"M52 58q4.0 -3.0 9.0 0q-5.0 3.0 -9.0 0ZM61.0 58l3.0 -2.4v4.8Z\" fill=\"#2ec4d6\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M66 64q2.8 -2.0999999999999996 6.3 0q-3.5 2.0999999999999996 -6.3 0ZM72.3 64l2.0999999999999996 -1.68v3.36Z\" fill=\"#2ec4d6\" fill-opacity=\"0.27\" fill-rule=\"evenodd\"/><path d=\"M196 46q-3.6 -2.7 -8.1 0q4.5 2.7 8.1 0ZM187.9 46l-2.7 -2.16v4.32Z\" fill=\"#2ec4d6\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M182 52q-2.4 -1.7999999999999998 -5.3999999999999995 0q3.0 1.7999999999999998 5.3999999999999995 0ZM176.6 52l-1.7999999999999998 -1.44v2.88Z\" fill=\"#2ec4d6\" fill-opacity=\"0.27\" fill-rule=\"evenodd\"/></svg>", "gum": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 160\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M0 0H256V160H0Z\" fill=\"#fbe9f1\" fill-opacity=\"1.00\" fill-rule=\"evenodd\"/><path d=\"M0 140Q40 124 84 136T170 134T256 128V160H0Z\" fill=\"#f7a8c9\" fill-opacity=\"0.20\" fill-rule=\"evenodd\"/><path d=\"M0 150Q36 140 76 148T150 146T214 150T256 144V160H0Z\" fill=\"#e889b5\" fill-opacity=\"0.25\" fill-rule=\"evenodd\"/><path d=\"M13.999999999999998 20.4a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0Z\" fill=\"#ffffff\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M6.800000000000001 24a7.199999999999999 7.199999999999999 0 1 0 14.399999999999999 0a7.199999999999999 7.199999999999999 0 1 0 -14.399999999999999 0Z\" fill=\"#ffffff\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M24.8 24a7.199999999999999 7.199999999999999 0 1 0 14.399999999999999 0a7.199999999999999 7.199999999999999 0 1 0 -14.399999999999999 0Z\" fill=\"#ffffff\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M42.0 11.6a5.6000000000000005 5.6000000000000005 0 1 0 11.200000000000001 0a5.6000000000000005 5.6000000000000005 0 1 0 -11.200000000000001 0Z\" fill=\"#ffffff\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M37.2 14a4.800000000000001 4.800000000000001 0 1 0 9.600000000000001 0a4.800000000000001 4.800000000000001 0 1 0 -9.600000000000001 0Z\" fill=\"#ffffff\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M49.2 14a4.800000000000001 4.800000000000001 0 1 0 9.600000000000001 0a4.800000000000001 4.800000000000001 0 1 0 -9.600000000000001 0Z\" fill=\"#ffffff\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M196.0 16.7a7.700000000000001 7.700000000000001 0 1 0 15.400000000000002 0a7.700000000000001 7.700000000000001 0 1 0 -15.400000000000002 0Z\" fill=\"#ffffff\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M189.4 20a6.6000000000000005 6.6000000000000005 0 1 0 13.200000000000001 0a6.6000000000000005 6.6000000000000005 0 1 0 -13.200000000000001 0Z\" fill=\"#ffffff\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M205.9 20a6.6000000000000005 6.6000000000000005 0 1 0 13.200000000000001 0a6.6000000000000005 6.6000000000000005 0 1 0 -13.200000000000001 0Z\" fill=\"#ffffff\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M226.0 31.6a5.6000000000000005 5.6000000000000005 0 1 0 11.200000000000001 0a5.6000000000000005 5.6000000000000005 0 1 0 -11.200000000000001 0Z\" fill=\"#ffffff\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M221.2 34a4.800000000000001 4.800000000000001 0 1 0 9.600000000000001 0a4.800000000000001 4.800000000000001 0 1 0 -9.600000000000001 0Z\" fill=\"#ffffff\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M233.2 34a4.800000000000001 4.800000000000001 0 1 0 9.600000000000001 0a4.800000000000001 4.800000000000001 0 1 0 -9.600000000000001 0Z\" fill=\"#ffffff\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M14 110a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z\" fill=\"none\" stroke=\"#e889b5\" stroke-opacity=\"0.60\" stroke-width=\"0.48\" stroke-linecap=\"round\"/><path d=\"M16.4 107.9a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0Z\" fill=\"#ffffff\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M30.5 88a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0Z\" fill=\"none\" stroke=\"#e889b5\" stroke-opacity=\"0.60\" stroke-width=\"0.48\" stroke-linecap=\"round\"/><path d=\"M31.9 86.775a0.875 0.875 0 1 0 1.75 0a0.875 0.875 0 1 0 -1.75 0Z\" fill=\"#ffffff\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M11.5 70a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0Z\" fill=\"none\" stroke=\"#e889b5\" stroke-opacity=\"0.60\" stroke-width=\"0.48\" stroke-linecap=\"round\"/><path d=\"M13.3 68.425a1.125 1.125 0 1 0 2.25 0a1.125 1.125 0 1 0 -2.25 0Z\" fill=\"#ffffff\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M27.5 52a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0Z\" fill=\"none\" stroke=\"#e889b5\" stroke-opacity=\"0.60\" stroke-width=\"0.48\" stroke-linecap=\"round\"/><path d=\"M28.5 51.125a0.625 0.625 0 1 0 1.25 0a0.625 0.625 0 1 0 -1.25 0Z\" fill=\"#ffffff\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M235 118a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z\" fill=\"none\" stroke=\"#e889b5\" stroke-opacity=\"0.60\" stroke-width=\"0.48\" stroke-linecap=\"round\"/><path d=\"M237.0 116.25a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0 -2.5 0Z\" fill=\"#ffffff\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M223 96a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z\" fill=\"none\" stroke=\"#e889b5\" stroke-opacity=\"0.60\" stroke-width=\"0.48\" stroke-linecap=\"round\"/><path d=\"M224.2 94.95a0.75 0.75 0 1 0 1.5 0a0.75 0.75 0 1 0 -1.5 0Z\" fill=\"#ffffff\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M240 78a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z\" fill=\"none\" stroke=\"#e889b5\" stroke-opacity=\"0.60\" stroke-width=\"0.48\" stroke-linecap=\"round\"/><path d=\"M241.6 76.6a1.0 1.0 0 1 0 2.0 0a1.0 1.0 0 1 0 -2.0 0Z\" fill=\"#ffffff\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M227.5 60a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0Z\" fill=\"none\" stroke=\"#e889b5\" stroke-opacity=\"0.60\" stroke-width=\"0.48\" stroke-linecap=\"round\"/><path d=\"M228.5 59.125a0.625 0.625 0 1 0 1.25 0a0.625 0.625 0 1 0 -1.25 0Z\" fill=\"#ffffff\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M243 44a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z\" fill=\"none\" stroke=\"#e889b5\" stroke-opacity=\"0.60\" stroke-width=\"0.48\" stroke-linecap=\"round\"/><path d=\"M244.2 42.95a0.75 0.75 0 1 0 1.5 0a0.75 0.75 0 1 0 -1.5 0Z\" fill=\"#ffffff\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M52 103.6C44.8 97.6 48.4 91.6 52 95.8C55.6 91.6 59.2 97.6 52 103.6Z\" fill=\"#e05a9a\" fill-opacity=\"0.40\" fill-rule=\"evenodd\"/><path d=\"M208 77.0C202.0 72.0 205.0 67.0 208 70.5C211.0 67.0 214.0 72.0 208 77.0Z\" fill=\"#e05a9a\" fill-opacity=\"0.40\" fill-rule=\"evenodd\"/><path d=\"M64 42.4C59.2 38.4 61.6 34.4 64 37.2C66.4 34.4 68.8 38.4 64 42.4Z\" fill=\"#c86bd9\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M186 114.7C180.6 110.2 183.3 105.7 186 108.85C188.7 105.7 191.4 110.2 186 114.7Z\" fill=\"#c86bd9\" fill-opacity=\"0.33\" fill-rule=\"evenodd\"/><path d=\"M80 18.0Q80.6 21.4 84.0 22Q80.6 22.6 80 26.0Q79.4 22.6 76.0 22Q79.4 21.4 80 18.0Z\" fill=\"#f4b8d0\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M176 44.8Q176.48 47.52 179.2 48Q176.48 48.48 176 51.2Q175.52 48.48 172.8 48Q175.52 47.52 176 44.8Z\" fill=\"#c9a7f0\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M46 124.4Q46.54 127.46 49.6 128Q46.54 128.54 46 131.6Q45.46 128.54 42.4 128Q45.46 127.46 46 124.4Z\" fill=\"#f4b8d0\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M214 134.0Q214.6 137.4 218.0 138Q214.6 138.6 214 142.0Q213.4 138.6 210.0 138Q213.4 137.4 214 134.0Z\" fill=\"#c9a7f0\" fill-opacity=\"0.67\" fill-rule=\"evenodd\"/><path d=\"M118 9.6Q118.36 11.64 120.4 12Q118.36 12.36 118 14.4Q117.64 12.36 115.6 12Q117.64 11.64 118 9.6Z\" fill=\"#f4b8d0\" fill-opacity=\"0.53\" fill-rule=\"evenodd\"/></svg>"}
-const ORDER = ['pyrlet', 'slicey', 'gearbit', 'wispet', 'capling', 'duskwing']
-const NOTE = { pyrlet: 'comes with the mod', slicey: 'pizza slice', gearbit: 'robot', wispet: 'ghost', capling: 'mushroom', duskwing: 'bat' }
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-
-// ---------- sprites: the same mood rules as the mod ----------
-const isEye = ch => ch === 'k' || ch === 'w'
-function posed(rows, mood, blink) {
-  const g = rows.map(r => [...r])
-  if (mood === 'working' || mood === 'hurt' || (mood === 'idle' && blink)) {
-    for (let y = 0; y < g.length - 1; y++) for (let x = 0; x < g[y].length; x++) {
-      if (isEye(g[y][x]) && isEye(g[y + 1][x])) { g[y][x] = 'B'; g[y + 1][x] = 'k' }
-    }
+// ---------- re-render, keeping keyboard focus where it was ----------
+function update(change) {
+  const f = document.activeElement
+  const key = f && (f.dataset.act || (f.dataset.cell !== undefined ? 'cell:' + f.dataset.cell : null))
+  Object.assign(st, typeof change === 'function' ? change(st) : change)
+  render()
+  if (key) {
+    const sel = key.startsWith('cell:') ? `[data-cell="${key.slice(5)}"]` : `[data-act="${CSS.escape(key)}"]`
+    document.querySelector(sel)?.focus({ preventScroll: true })
   }
-  if (mood === 'hurt') g.forEach(r => r.forEach((ch, x) => { if (ch === 'c') r[x] = 'B' }))
-  if (mood === 'happy') { const l = g[1].length - 1; if (g[1][0] === '.') g[1][0] = 't'; if (g[1][l] === '.') g[1][l] = 't' }
-  return g
 }
-function draw(canvas, id, mood = 'idle', blink = false) {
-  const c = CREATURES[id], g = posed(c.r, mood, blink)
-  canvas.width = g[0].length; canvas.height = g.length
-  const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height)
-  g.forEach((r, y) => r.forEach((ch, x) => { if (ch !== '.' && c.p[ch]) { ctx.fillStyle = c.p[ch]; ctx.fillRect(x, y, 1, 1) } }))
+function copy(id, text) {
+  const say = w => { update({ copied: [id, w] }); clearTimeout(copy.t); copy.t = setTimeout(() => update({ copied: null }), 1600) }
+  try { navigator.clipboard.writeText(text).then(() => say('Copied'), () => say('Not copied')) } catch { say('Not copied') }
 }
-
-// a shared heartbeat: everything bobs and blinks together, like the mod's
-let tick = 0
-const bobbers = []
-function bob(el) { bobbers.push(el) }
-setInterval(() => {
-  tick++
-  if (!reduce) for (const el of bobbers) el.style.transform = tick % 2 ? 'translateY(-3%)' : 'none'
-  onTick()
-}, 450)
-
-// ---------- logo, parade ----------
-draw(document.getElementById('logo'), 'slicey')
-const parade = document.getElementById('parade')
-const paradeCanvases = {}
-for (const id of ORDER) {
-  const f = document.createElement('figure')
-  const cv = document.createElement('canvas'); cv.className = 'px'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', CREATURES[id].n)
-  const cap = document.createElement('figcaption'); cap.textContent = CREATURES[id].n
-  f.append(cv, cap); parade.appendChild(f); paradeCanvases[id] = cv; draw(cv, id); bob(cv)
+function paint(i) {
+  update(s => {
+    const rows = (s.art[s.pet] || PETS[s.pet].r).map(r => [...r])
+    const y = Math.floor(i / 16), x = i % 16, ink = s.ink === '.' || PETS[s.pet].p[s.ink] ? s.ink : 'B'
+    rows[y][x] = ink
+    if (s.mirror) rows[y][15 - x] = ink
+    return { at: i, art: { ...s.art, [s.pet]: rows.map(r => r.join('')) } }
+  })
 }
 
-// ---------- hero app: skins ----------
-const SKINS = {
-  stock: { title: 'stock', vars: {}, scene: null },
-  amp97: { title: "amp97", scene: null, vars: { '--s0': '#16181d', '--s1': '#1d2027', '--s2': '#242832', '--tp': '#d8f5d8', '--tm': '#8aa992', '--accent': '#3ddc5a', '--ub': '#0c1a10', '--ubd': '#3ddc5a', '--ab': '#1d2027', '--font': 'ui-monospace, Menlo, monospace', '--rad': '2px' } },
-  bubblegum: { title: 'bubblegum', scene: 'gum', vars: { '--s0': '#fbe9f1', '--s1': '#fdf0f6', '--s2': '#fff7fb', '--tp': '#3a1a2b', '--tm': '#7a4f69', '--accent': '#d6337f', '--ub': '#fdf0f6', '--ubd': '#e889b5', '--ab': '#fff7fbdd', '--font': 'system-ui, sans-serif', '--rad': '22px' } },
-  deepsea: { title: 'deepsea', scene: 'sea', vars: { '--s0': '#0b1622', '--s1': '#10202f', '--s2': '#14304a', '--tp': '#dff6f9', '--tm': '#8fb7c4', '--accent': '#2ec4d6', '--ub': '#14304a', '--ubd': '#2ec4d6', '--ab': '#10202fdd', '--font': 'Georgia, "Times New Roman", serif', '--rad': '14px' } },
-}
-document.getElementById('scene-sea').innerHTML = SCENES.sea
-document.getElementById('scene-gum').innerHTML = SCENES.gum
-document.getElementById('scene2').innerHTML = SCENES.sea
-const app2 = document.getElementById('app2'); for (const [k, v] of Object.entries(SKINS.deepsea.vars)) app2.style.setProperty(k, v)
 const app = document.getElementById('app')
-const ALLVARS = Object.keys(SKINS.deepsea.vars)
-let skinNow = 'stock', userPicked = false
-function setSkin(id) {
-  skinNow = id
-  const s = SKINS[id]
-  for (const k of ALLVARS) app.style.removeProperty(k)
-  for (const [k, v] of Object.entries(s.vars)) app.style.setProperty(k, v)
-  document.getElementById('scene-sea').classList.toggle('on', s.scene === 'sea')
-  document.getElementById('scene-gum').classList.toggle('on', s.scene === 'gum')
-  document.getElementById('app-title').textContent = 'settings.tsx · ' + s.title
-  document.querySelectorAll('[data-skin]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.skin === id)))
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) { const c = e.target.closest('[data-cell]'); if (c && e.detail === 0) paint(+c.dataset.cell); return }
+  const [what, arg] = b.dataset.act.split(':')
+  if (what === 'pet') update({ pet: arg, at: 0 })
+  else if (what === 'skin') update({ skin: arg })
+  else if (what === 'term') update({ term: arg })
+  else if (what === 'ink') update({ ink: arg })
+  else if (what === 'mirror') update(s => ({ mirror: !s.mirror }))
+  else if (what === 'reset') update(s => { const art = { ...s.art }; delete art[s.pet]; return { art } })
+  else if (what === 'copy') copy(arg, { a: INSTALL, c: INSTALL, d: SHELL, b: '/companion import ' + pack(look(st.pet)) }[arg])
+})
+let painting = false
+app.addEventListener('pointerdown', e => { const c = e.target.closest('[data-cell]'); if (!c) return; e.preventDefault(); painting = true; paint(+c.dataset.cell) })
+app.addEventListener('pointermove', e => {
+  if (!painting) return
+  const c = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-cell]')
+  if (c && +c.dataset.cell !== st.at) paint(+c.dataset.cell)
+})
+addEventListener('pointerup', () => { painting = false })
+app.addEventListener('keydown', e => {
+  const c = e.target.closest('[data-cell]'); if (!c) return
+  const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16 }[e.key]
+  if (!d) return
+  e.preventDefault()
+  const n = st.at + d; if (n < 0 || n > 239) return
+  st.at = n; render(); document.querySelector(`[data-cell="${n}"]`)?.focus()
+})
+
+// ---------- the companion's turn, unless motion is reduced ----------
+const mq = matchMedia('(prefers-reduced-motion: reduce)')
+let timer
+function sync() {
+  clearInterval(timer)
+  update({ still: mq.matches })
+  if (!mq.matches) timer = setInterval(() => { if (!painting) update(s => ({ beat: s.beat + 1 })) }, 2200)
 }
-document.querySelectorAll('[data-skin]').forEach(b => b.addEventListener('click', () => { userPicked = true; setSkin(b.dataset.skin) }))
-
-// ---------- hero app: companion working through a turn ----------
-const onbox = document.getElementById('onbox'), spinCv = document.querySelector('#spin canvas'), spinText = document.getElementById('spin-text')
-bob(onbox)
-const HERO = 'slicey'
-const SCRIPT = [['working', 'pip · Reading src/settings.tsx…'], ['working', 'pip · Editing settings.tsx…'], ['happy', 'pip · Done'], ['idle', ''], ['working', 'pip · Running tests…'], ['hurt', 'pip · A test failed'], ['working', 'pip · Fixing it…'], ['happy', 'pip · All green']]
-let beat = 0
-const order = ['stock', 'deepsea', 'bubblegum', 'amp97']
-
-// ---------- companions section ----------
-const zoo = document.getElementById('zoo'), big = document.getElementById('big')
-let petNow = 'pyrlet', moodNow = 'idle'
-const LINES = { idle: 'Idle: blinking now and then, waiting for you.', working: 'Working: eyes narrowed while Claude runs a tool.', happy: 'Happy: sparkles when the tool works.', hurt: 'Hurt: knocked out for a moment when something fails.' }
-for (const id of ORDER) {
-  const b = document.createElement('button'); b.className = 'pet'; b.setAttribute('aria-pressed', String(id === petNow))
-  const cv = document.createElement('canvas'); cv.className = 'px'; draw(cv, id)
-  const s = document.createElement('span'); s.textContent = CREATURES[id].n
-  b.append(cv, s); zoo.appendChild(b)
-  b.addEventListener('click', () => { petNow = id; zoo.querySelectorAll('.pet').forEach(x => x.setAttribute('aria-pressed', String(x === b))); paintBig(); paintTerm() })
-}
-bob(big)
-function paintBig() { draw(big, petNow, moodNow, moodNow === 'idle' && tick % 8 === 0); big.setAttribute('aria-label', `${CREATURES[petNow].n}, ${moodNow}`) }
-document.querySelectorAll('[data-mood]').forEach(b => b.addEventListener('click', () => {
-  moodNow = b.dataset.mood; document.querySelectorAll('[data-mood]').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
-  document.getElementById('moodline').textContent = LINES[moodNow]; paintBig()
-}))
-
-// ---------- terminal ----------
-let termMode = 'blocks'
-function halved(rows) {
-  if (rows.length === 15) return rows
-  const out = []
-  for (let y = 0; y < 15; y++) { let l = ''; for (let x = 0; x < 16; x++) l += rows[y * 2][x * 2]; out.push(l) }
-  return out
-}
-function paintTerm() {
-  const el = document.getElementById('termsprite'), c = CREATURES[petNow]
-  const lift = tick % 2 === 1 && !reduce
-  if (termMode === 'image') {
-    el.innerHTML = '<canvas class="px"></canvas>'; draw(el.firstChild, petNow, 'idle', tick % 8 === 0)
-    el.firstChild.style.transform = lift ? 'translateY(-3%)' : 'none'; return
-  }
-  const g = posed(halved(c.r), 'idle', tick % 8 === 0).map(r => r.join(''))
-  const blank = '.'.repeat(16), rows = lift ? [...g, blank] : [blank, ...g]
-  let html = ''
-  for (let y = 0; y < rows.length; y += 2) {
-    html += '<div class="l">'
-    for (let x = 0; x < 16; x++) {
-      const t = rows[y][x] === '.' ? null : c.p[rows[y][x]], b = rows[y + 1]?.[x] && rows[y + 1][x] !== '.' ? c.p[rows[y + 1][x]] : null
-      html += !t && !b ? ' ' : !t ? `<span style="color:${b}">▄</span>` : `<span style="color:${t}${b ? ';background:' + b : ''}">▀</span>`
-    }
-    html += '</div>'
-  }
-  el.innerHTML = html
-}
-document.querySelectorAll('[data-term]').forEach(b => b.addEventListener('click', () => {
-  termMode = b.dataset.term; document.querySelectorAll('[data-term]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); paintTerm()
-}))
-
-// ---------- make your own art ----------
-const ga = document.getElementById('gridart'), gc = CREATURES.duskwing
-gc.r.forEach(r => [...r].forEach(ch => { const i = document.createElement('i'); i.style.background = ch === '.' ? '#1b1e28' : gc.p[ch]; ga.appendChild(i) }))
-draw(document.getElementById('fromimg'), 'wispet')
-
-// ---------- share ----------
-const toB64 = t => { const b = new TextEncoder().encode(t); let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
-const shareCode = 'cc-c1.' + toB64(JSON.stringify(CREATURES.slicey))
-document.getElementById('codebox').innerHTML = '<b>/companion import</b> ' + shareCode
-document.getElementById('opencode').href = 'editor/#' + shareCode
-function copy(text, btn) { navigator.clipboard.writeText(text).then(() => { const o = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => btn.textContent = o, 1400) }) }
-document.getElementById('copycode').addEventListener('click', e => copy('/companion import ' + shareCode, e.currentTarget))
-document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => copy(document.getElementById(b.dataset.copy).textContent, b)))
-
-// ---------- the heartbeat ----------
-function onTick() {
-  const [mood, words] = SCRIPT[Math.floor(tick / 4) % SCRIPT.length]
-  draw(onbox, HERO, mood, mood === 'idle' && tick % 8 === 0)
-  draw(spinCv, HERO, mood === 'idle' ? 'working' : mood)
-  document.getElementById('spin').style.visibility = words ? 'visible' : 'hidden'
-  spinText.textContent = words
-  for (const id of ORDER) draw(paradeCanvases[id], id, 'idle', (tick + ORDER.indexOf(id) * 3) % 9 === 0)
-  if (moodNow === 'idle') paintBig()
-  paintTerm()
-  if (!userPicked && tick % 9 === 0) setSkin(order[(order.indexOf(skinNow) + 1) % order.length])
-}
-onTick(); paintBig()
-
-// fade sections in as they scroll into view
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { threshold: .12 })
-document.querySelectorAll('.reveal').forEach(el => io.observe(el))
+mq.addEventListener('change', sync)
+sync()
 </script>
 </body>
 </html>

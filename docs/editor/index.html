@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Editor · claude-companion</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Sometype+Mono:wght@400..700&display=swap">
 <meta name="description" content="Draw a pixel companion or design a skin for Claude Code, then share it as one line.">
 <style>
   :root {
-    --bg: #0d0e13; --panel: #181b24; --panel2: #11131a; --line: #2a2e3b;
-    --text: #eef0f6; --muted: #9aa1b4; --accent: #ffc247; --accent2: #5ff2c4; --danger: #ff6b6b;
-    --pink: #ff6fb1; --violet: #a98bff;
-    --radius: 18px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --bg: #f3f4ef; --panel: #f3f4ef; --panel2: #ffffff; --line: #5a2a12;
+    --text: #5a2a12; --muted: #7a5440; --accent: #5a2a12; --accent2: #2f7d4f; --danger: #b3261e;
+    --ink: #5a2a12; --paper: #f3f4ef;
+    --radius: 0px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -77,44 +78,52 @@
   .contrast { font-size: 13px; margin-top: 8px; }
   footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 40px; color: var(--muted); font-size: 13px; }
 
-  /* ---- the website's look ---- */
-  body { overflow-x: hidden; }
-  body::before { content: ''; position: fixed; inset: 0; z-index: -2; background:
-    radial-gradient(600px 400px at 85% -5%, #ff6fb122, transparent 70%),
-    radial-gradient(700px 500px at -10% 30%, #5ff2c41a, transparent 70%),
-    linear-gradient(#ffffff06 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, #ffffff06 1px, transparent 1px) 0 0 / 24px 24px; }
-  a { color: var(--accent2); }
-  nav.top { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); background: #0d0e13cc; border-bottom: 1px solid #ffffff0d; }
-  nav.top .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 22px; height: 60px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; color: var(--text); }
-  .brand canvas { width: 28px; height: 26px; image-rendering: pixelated; }
-  nav.top .links { display: flex; gap: 18px; margin-left: auto; font-size: 14px; }
-  nav.top .links a { color: var(--muted); text-decoration: none; }
-  nav.top .links a:hover, nav.top .links a[aria-current] { color: var(--text); }
-  .intro { max-width: 1180px; margin: 0 auto; padding: 44px 24px 6px; }
-  .kicker { font: 600 12px var(--mono); letter-spacing: 1.6px; text-transform: uppercase; color: var(--pink); }
-  .intro h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -1.2px; margin: 10px 0 12px; }
-  .intro h1 .grad { background: linear-gradient(90deg, var(--pink), var(--accent) 50%, var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .intro p { color: #c5cad8; font-size: 17px; max-width: 640px; margin: 0; }
-  .tabs { margin-top: 22px; }
-  .tab { font-weight: 600; font-size: 14px; background: var(--panel); }
-  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #160b18; }
-  .card { background: linear-gradient(180deg, #1b1e28, #15171f); padding: 22px; }
-  h2 { font-size: 17px; letter-spacing: -.2px; }
-  button.btn { border-radius: 12px; background: var(--panel); font-weight: 600; transition: transform .12s, border-color .12s; }
-  button.btn:hover { transform: translateY(-1px); border-color: #4a5065; }
-  button.btn.primary { background: linear-gradient(135deg, var(--pink), var(--violet)); border: 0; color: #160b18; box-shadow: 0 8px 30px #ff6fb140; }
-  button.btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #160b18; }
-  input[type=text], textarea, select { border-radius: 10px; background: #0b0c10; }
-  .code { background: #0b0c10; color: #c8ccd6; border-radius: 12px; }
-  #grid { border-radius: 10px; }
-  .moods canvas { background: #0f1117; border: 1px solid var(--line); }
-  .swatch[aria-pressed="true"] { border-color: var(--accent); background: #0f1117; }
-  footer { border-top: 1px solid #ffffff0d; padding-top: 28px; max-width: none; }
-  footer .wrap { max-width: 1180px; margin: 0 auto; display: flex; gap: 18px; flex-wrap: wrap; }
+  /* ---- the website's look: paper, printed in one ink ---- */
+  body { font-family: 'Archivo', 'Helvetica Neue', Arial, sans-serif; font-size: 16.5px; }
+  :focus-visible { outline: 3px solid #e0521f; outline-offset: 2px; }
+  a { color: inherit; font-weight: 700; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  a:hover { text-decoration-style: wavy; }
+  nav.top { border-bottom: 1.5px solid var(--ink); }
+  nav.top .wrap { max-width: none; margin: 0; padding: 0 40px; display: flex; align-items: baseline; gap: 24px; min-height: 60px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; text-decoration: none; color: inherit; padding: 14px 0; margin-right: auto; }
+  .brand canvas { width: 28px; height: 26px; image-rendering: pixelated; align-self: center; }
+  nav.top .links { display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 16px; }
+  nav.top .links a { color: inherit; text-decoration: none; font-weight: 400; padding: 14px 0; }
+  nav.top .links a[aria-current] { font-weight: 700; text-decoration: underline; }
+  .intro { padding: 28px 40px 4px; max-width: none; margin: 0; }
+  .kicker { font: 600 13px 'Sometype Mono', ui-monospace, Menlo, monospace; letter-spacing: 1.4px; text-transform: uppercase; }
+  .intro h1 { margin: 8px 0 12px; font-weight: 800; font-stretch: 62%; font-size: clamp(46px, 6vw, 92px); line-height: .9; letter-spacing: -.005em; }
+  .intro h1 .grad { color: inherit; }
+  .intro p { font-size: 19px; line-height: 1.42; max-width: 41em; }
+  .tabs { margin: 26px 0 0; padding: 0 40px; max-width: none; gap: 0; }
+  .tab { border-radius: 0; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font-weight: 700; font-size: 17px; padding: 10px 22px; }
+  .tab + .tab { border-left: 0; }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+  main { max-width: none; padding: 20px 40px 56px; }
+  .card { background: transparent; border: 0; border-top: 6px solid var(--ink); padding: 16px 0 0; }
+  .card + .card { margin-top: 36px; }
+  h2 { font-weight: 800; font-stretch: 72%; font-size: 34px; line-height: 1; margin-bottom: 16px; }
+  label { color: var(--ink); font-weight: 600; }
+  button.btn { border-radius: 0; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font-weight: 700; min-height: 40px; }
+  button.btn:hover { background: #e9eae3; }
+  button.btn.primary { background: var(--ink); color: var(--paper); box-shadow: none; }
+  button.btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  input[type=text], textarea, select { border-radius: 0; background: #fff; border: 1.5px solid var(--ink); color: var(--ink); }
+  .code, textarea { font-family: 'Sometype Mono', ui-monospace, Menlo, monospace; }
+  .code { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 0; }
+  #grid { border-radius: 0; background: var(--ink); border: 3px solid var(--ink); }
+  #grid div { background: repeating-conic-gradient(#f3f4ef 0 25%, #e7e8e1 0 50%) 0 0 / 8px 8px; }
+  .moods canvas { background: #fff; border: 1.5px solid var(--ink); border-radius: 0; }
+  .moods span { color: var(--ink); font-weight: 600; }
+  .swatch { border-radius: 0; border-top: 1.5px solid var(--ink); }
+  .swatch[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .swatch[aria-pressed="true"] .key { color: var(--paper); }
+  .hint { color: var(--muted); }
+  footer { border-top: 0; background: var(--ink); color: var(--paper); padding: 20px 40px 24px; margin-top: 24px; }
+  footer .wrap { display: flex; gap: 0 20px; flex-wrap: wrap; align-items: baseline; }
+  footer a { color: inherit; }
   footer .sp { flex: 1; }
-  @media (max-width: 700px) { nav.top .links a.opt { display: none; } }
+  @media (max-width: 700px) { nav.top .links a.opt { display: none; } nav.top .wrap, .intro, .tabs, main, footer { padding-left: 20px; padding-right: 20px; } }
 </style>
 </head>
 <body>
@@ -717,6 +726,10 @@ function checkSkin(r) {
   if (!r.roles || !r.gray) return 'the skin needs roles and gray colors'
   for (const k of Object.keys(ROLES)) if (!HEX.test(r.roles[k] ?? '')) return `roles.${k} must look like #a1b2c3`
   for (const k of Object.keys(GRAYS)) if (!HEX.test(r.gray[k] ?? '')) return `gray.${k} must look like #a1b2c3`
+  // Claude Code needs the surfaces to get lighter (or stay the same) from s0 up.
+  const lit = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] }
+  const ups = r.mode === 'light' ? ['s0', 's1', 's2'] : ['s0', 's1', 's2', 's3']
+  for (let i = 1; i < ups.length; i++) if (lit(r.gray[ups[i]]) < lit(r.gray[ups[i - 1]])) return `${GRAYS[ups[i]]} must be as light as ${GRAYS[ups[i - 1]]} or lighter`
   const bd = (Array.isArray(r.backdrop) ? r.backdrop : []).filter(c => HEX.test(c)).slice(0, 4)
   const pick = (v, f) => HEX.test(v ?? '') ? v : f
   return {

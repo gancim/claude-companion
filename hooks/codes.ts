@@ -98,6 +98,15 @@ export const checkSkin = (raw: unknown): SkinDef | string => {
   for (const k of ['s0', 's1', 's2', 's3', 'tp', 'ts', 'tm']) {
     if (!isHex(gray[k])) return `gray.${k} must look like #a1b2c3`
   }
+  // Claude Code builds its gray ramp from these, so the surfaces have to get lighter
+  // (or stay the same) from s0 up, in light and dark mode alike.
+  const surfaces = r.mode === 'light' ? ['s0', 's1', 's2'] : ['s0', 's1', 's2', 's3']
+  for (let i = 1; i < surfaces.length; i++) {
+    const [a, b] = [surfaces[i - 1]!, surfaces[i]!]
+    if (lightness(gray[b] as string) < lightness(gray[a] as string)) {
+      return `gray.${b} must be as light as gray.${a} or lighter: surfaces get lighter from s0 up`
+    }
+  }
   const backdrop = Array.isArray(r.backdrop) ? r.backdrop.filter(isHex).slice(0, 4) : []
   const font = FONTS.find(f => f === r.font) ?? 'sans'
   const radius = typeof r.radius === 'number' ? Math.max(0, Math.min(32, Math.round(r.radius))) : 12
@@ -165,4 +174,11 @@ export const extractJson = (reply: string): unknown => {
   const end = reply.lastIndexOf('}')
   if (start < 0 || end <= start) throw new Error('no JSON in the reply')
   return JSON.parse(reply.slice(start, end + 1))
+}
+
+// Relative luminance of a #rrggbb color, 0 for black to 1 for white.
+function lightness(hex: string): number {
+  const ch = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+  const [r, g, b] = ch.map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number]
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }

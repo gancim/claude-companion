@@ -231,3 +231,10 @@ test('the companion hops in the working indicator while Claude thinks', async ($
   const still = await svgTop('tool-use')
   expect(still.height).toBe(18)
 })
+
+test('a skin whose surfaces get darker from s0 up is refused', () => {
+  const base = { id: 'x', label: 'X', mode: 'light', roles: { accent: '#8a5a30', danger: '#c8423c', success: '#3c8f52', warning: '#b97f12', pro: '#8a68c0' }, gray: { s0: '#ffffff', s1: '#fbf9f6', s2: '#f5f1ec', s3: '#ebe4dc', tp: '#2a1d14', ts: '#594536', tm: '#7d6a59' } }
+  expect(typeof checkSkin(base)).toBe('string')
+  const fixed = { ...base, gray: { ...base.gray, s0: '#f5f0ea', s1: '#fbf8f4', s2: '#ffffff' } }
+  expect(typeof checkSkin(fixed)).toBe('object')
+})
